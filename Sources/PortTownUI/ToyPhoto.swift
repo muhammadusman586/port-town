@@ -81,11 +81,12 @@ public final class ToyStudio {
         canvas.scaleBy(x: scale, y: scale)
         let black = NSColor.black
         let base = CGPoint(x: Self.size.width / 2, y: 15.5)
+        let spread: CGFloat = shot.house == nil ? 0.62 : 1
         let strength = shot.isDark ? 0.6 : 0.24
         pool(
-            canvas, at: CGPoint(x: base.x + 11, y: base.y + 3), width: 33, height: 8,
+            canvas, at: CGPoint(x: base.x + 11, y: base.y + 3), width: 33 * spread, height: 8 * spread,
             black.withAlphaComponent(strength * 0.7))
-        pool(canvas, at: base, width: 35, height: 9.5, black.withAlphaComponent(strength * 1.5))
+        pool(canvas, at: base, width: 35 * spread, height: 9.5 * spread, black.withAlphaComponent(strength * 1.5))
         if shot.house != nil {
             let warm = NSColor(hex: 0xFFA51F).withAlphaComponent(shot.pose.light * (shot.isDark ? 0.42 : 0.34))
             pool(canvas, at: CGPoint(x: base.x - 9, y: base.y - 7), width: 29, height: 7.5, warm)

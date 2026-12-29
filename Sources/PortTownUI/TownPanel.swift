@@ -80,6 +80,7 @@ public struct TownPanel: View {
             }
             .lineLimit(1)
             .padding(.horizontal, 5)
+            .padding(.top, 6)
             .padding(.bottom, 8)
             .frame(width: cellWidth)
             .background(

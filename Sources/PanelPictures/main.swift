@@ -16,17 +16,14 @@ let twelve =
 let scale: CGFloat = 3
 let studio = ToyStudio(scale: scale)
 
-@MainActor func picture(_ panel: TownPanel, isDark: Bool, scale: CGFloat, pointer: CGPoint? = nil) -> CGImage {
+@MainActor func picture(_ panel: TownPanel, isDark: Bool, scale: CGFloat, hasShadow: Bool = true) -> CGImage {
     let desk = Color(white: isDark ? 0.09 : 0.94)
     let view =
         panel
         .compositingGroup()
-        .shadow(color: .black.opacity(isDark ? 0.5 : 0.14), radius: 14, y: 6)
+        .shadow(color: .black.opacity(!hasShadow ? 0 : isDark ? 0.5 : 0.14), radius: 14, y: 6)
         .padding(28)
         .background(desk)
-        .overlay(alignment: .bottomTrailing) {
-            if let pointer { Image(nsImage: NSCursor.arrow.image).offset(x: pointer.x, y: pointer.y) }
-        }
         .environment(\.colorScheme, isDark ? .dark : .light)
     let renderer = ImageRenderer(content: view)
     renderer.scale = scale
@@ -49,13 +46,10 @@ let studio = ToyStudio(scale: scale)
     houses[0].isRunning = since < 0.3
     let light = since < 0 ? 1 : since < 0.08 ? 0.35 : since < 0.16 ? 0.8 : max(0, 0.8 - (since - 0.16) / 0.3)
     let squash = since < 0 ? 0 : 0.16 * sin(since * 17) * exp(-since * 6)
-    let travel = min(1, max(0, time / 0.8))
-    let ease = travel * travel * (3 - 2 * travel)
-    let pointer = CGPoint(x: -62 + 0 * ease, y: -38 + 70 * (1 - ease))
     let panel = TownPanel(
         houses: houses, selected: houses[0].id, poses: [houses[0].id: ToyPose(light: light, squash: squash)],
         isPressing: time >= press && since < 0.05, studio: studio)
-    return picture(panel, isDark: false, scale: 2, pointer: pointer)
+    return picture(panel, isDark: false, scale: 2, hasShadow: false)
 }
 
 let folder = URL(filePath: CommandLine.arguments.dropFirst().first ?? "pictures")

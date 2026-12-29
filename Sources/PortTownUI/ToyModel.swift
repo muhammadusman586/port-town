@@ -20,7 +20,11 @@ struct ToyModel {
         arm.position = SCNVector3(0.27, 0.86, 0.02)
         let flag = ToyShapes.box(0.05, 0.17, 0.24, edge: 0.02, paint.plastic(0xD63A22))
         flag.position = SCNVector3(0.27, 1.0, -0.08)
-        for part in [post, box, door, arm, flag] { toy.addChildNode(part) }
+        for part in [post, box, door, arm, flag] {
+            part.scale = SCNVector3(1.35, 1.35, 1.35)
+            part.position = SCNVector3(part.position.x * 1.35, part.position.y * 1.35, part.position.z * 1.35)
+            toy.addChildNode(part)
+        }
         return toy
     }
 
