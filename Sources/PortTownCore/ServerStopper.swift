@@ -12,7 +12,7 @@ public enum StopResult: Equatable, Sendable {
 }
 
 public struct ForcePermit: Equatable, Sendable {
-    let server: Server
+    public let server: Server
 }
 
 public enum DatabaseConfirmation: Sendable {
