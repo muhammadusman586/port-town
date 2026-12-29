@@ -12,12 +12,15 @@ private final class FakeMac: @unchecked Sendable {
     private var answers: [StopResult] = []
     private var afterStop: [Server]?
     private var canOpen = true
+    private var date = Date(timeIntervalSince1970: 60)
 
     init(_ servers: [Server]) { self.servers = servers }
 
     var calls: [String] { lock.withLock { log } }
+    var now: Date { lock.withLock { date } }
 
     func run(_ next: [Server]) { lock.withLock { servers = next } }
+    func wait(until next: Date) { lock.withLock { date = next } }
     func breakBrowser() { lock.withLock { canOpen = false } }
 
     func answer(_ result: StopResult..., then next: [Server]? = nil) {
@@ -68,7 +71,9 @@ private let postgres = server(3, 5432, "Postgres", kind: .database)
 
     init() async {
         folder = FileManager.default.temporaryDirectory.appending(path: "port-town-ui-" + UUID().uuidString)
-        model = TownModel(world: mac.world, memory: TownMemory(file: folder.appending(path: "town.json")))
+        model = TownModel(
+            world: mac.world, memory: TownMemory(file: folder.appending(path: "town.json")),
+            now: { [mac] in mac.now })
         await model.refresh()
     }
 
@@ -219,6 +224,46 @@ private let postgres = server(3, 5432, "Postgres", kind: .database)
         #expect(model.bar == HouseBar(status: "Stopped", actions: [.forget]))
     }
 
+    @Test(arguments: [(-1, nil), (1, "Running for 1 day"), (172_800, "Running for 3 days")] as [(Double, String?)])
+    func aLongRunIsShownAfterADay(_ secondsPastADay: Double, _ words: String?) async throws {
+        try choose("tea-shop")
+        #expect(model.bar == HouseBar(actions: [.open, .switchOff]))
+        mac.wait(until: shop.startedAt + 24 * 60 * 60 + secondsPastADay)
+        await model.refresh()
+        #expect(model.bar == HouseBar(age: words, actions: [.open, .switchOff]))
+        try choose("Postgres")
+        #expect(model.bar?.actions == [.switchOff])
+    }
+
+    @Test func aLongRunIsNotShownBesideAQuestionOrOnADarkHouse() async throws {
+        mac.wait(until: postgres.startedAt + 3 * 24 * 60 * 60)
+        await model.refresh()
+        try choose("Postgres")
+        #expect(model.bar?.age == "Running for 3 days")
+        model.click(.switchOff)
+        #expect(model.bar?.isQuestion == true)
+        #expect(model.bar?.age == nil)
+        mac.run([shop, box])
+        await model.refresh()
+        #expect(model.bar == HouseBar(status: "Stopped", actions: [.forget]))
+    }
+
+    @Test func aRestartStartsTheCountAgain() async throws {
+        let later = Date(timeIntervalSince1970: 5 * 24 * 60 * 60)
+        mac.wait(until: later)
+        await model.refresh()
+        try choose("tea-shop")
+        #expect(model.bar?.age == "Running for 4 days")
+        let started = UInt64(later.timeIntervalSince1970 * 1_000_000)
+        mac.run([
+            Server(
+                id: ProcessIdentity(pid: 9, startedAtMicroseconds: started), name: shop.name, place: nil,
+                kind: .project, port: shop.port, listeners: [], folder: shop.folder), box, postgres,
+        ])
+        await model.refresh()
+        #expect(model.bar == HouseBar(actions: [.open, .switchOff]))
+    }
+
     @Test func resultsAreSpoken() async throws {
         var spoken: [String] = []
         model.announce = { spoken.append($0) }
@@ -341,8 +386,15 @@ private let postgres = server(3, 5432, "Postgres", kind: .database)
             HouseBar(actions: [.open, .switchOff]),
             HouseBar(message: "Still running. Force stop may lose work.", actions: [.cancel, .force]),
             HouseBar(status: "Switched off", actions: [.forget]),
+            HouseBar(age: "Running for 1000 days", actions: [.open, .switchOff]),
         ] { #expect(height(3, bar: bar, name: long) == height(3, bar: bar)) }
         #expect(height(3, name: long).width == 440)
+    }
+
+    @Test func theAgeKeepsTheHeight() {
+        let bar = HouseBar(actions: [.open, .switchOff])
+        let old = HouseBar(age: "Running for 3 days", actions: [.open, .switchOff])
+        #expect(height(5, bar: old) == height(5, bar: bar))
     }
 
     @Test func theSameNameAlwaysGetsTheSameHouse() {

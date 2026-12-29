@@ -103,6 +103,13 @@ struct Tour {
         await pause(0.3)
         check("arrows select the second house", town.model.selectedHouse?.name == "recipe-box")
         picture("running-\(look)")
+        check("a new server has no age", town.model.bar?.age == nil)
+        daysLater = 3
+        await waitUntil { town.model.bar?.age == "Running for 3 days" }
+        await pause(0.3)
+        picture("long-running-\(look)")
+        daysLater = 0
+        await waitUntil { town.model.bar?.age == nil }
         press(123)
         await choose("Postgres")
         press(48)
