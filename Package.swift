@@ -9,7 +9,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "PortTownCore"),
+        .target(name: "PortTownArt"),
         .executableTarget(name: "TestServer"),
+        .executableTarget(name: "TownPictures", dependencies: ["PortTownArt"]),
         .testTarget(name: "PortTownCoreTests", dependencies: ["PortTownCore", "TestServer"]),
     ]
 )
