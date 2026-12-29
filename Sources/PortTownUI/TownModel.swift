@@ -20,20 +20,23 @@ public final class TownModel {
     @ObservationIgnored public var housesChanged: () -> Void = {}
 
     private var steps: [TownHouse.ID: HouseStep] = [:]
+    private var days: [TownHouse.ID: Int] = [:]
     @ObservationIgnored private(set) var jobs: [TownHouse.ID: Task<Void, Never>] = [:]
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var isOpen = false
     private let world: TownWorld
     private let memory: TownMemory
+    private let now: () -> Date
 
-    public init(world: TownWorld, memory: TownMemory) {
+    public init(world: TownWorld, memory: TownMemory, now: @escaping () -> Date = { Date() }) {
         self.world = world
         self.memory = memory
+        self.now = now
     }
 
     public var selectedHouse: TownHouse? { houses.first { $0.id == selected } }
-    public var bar: HouseBar? { selectedHouse.map { HouseBar($0, step: steps[$0.id]) } }
+    public var bar: HouseBar? { selectedHouse.map { HouseBar($0, step: steps[$0.id], days: days[$0.id]) } }
 
     public func panelOpened() {
         isOpen = true
@@ -215,11 +218,18 @@ public final class TownModel {
             let isDark = next.contains { $0.id == id && !$0.isRunning }
             if case .stillRunning = step, isDark { steps[id] = .switchedOff } else { steps[id] = nil }
         }
+        countDays(of: next)
         guard !next.elementsEqual(houses, by: looksTheSame) else { return }
         houses = next
         if selectedHouse == nil { selected = nil }
         if let focusedAction, bar?.actions.indices.contains(focusedAction) != true { self.focusedAction = nil }
         housesChanged()
+    }
+
+    private func countDays(of houses: [TownHouse]) {
+        let date = now()
+        let next = houses.reduce(into: [:]) { $0[$1.id] = $1.daysRunning(at: date) }
+        if next != days { days = next }
     }
 
     private func isStillTrue(_ step: HouseStep, of house: TownHouse?) -> Bool {

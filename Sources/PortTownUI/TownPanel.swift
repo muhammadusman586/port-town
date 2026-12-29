@@ -168,11 +168,18 @@ public struct TownPanel: View {
                     Text(message).font(.system(size: 11)).foregroundStyle(.secondary).minimumScaleFactor(0.9)
                 }
             } else {
-                Text(house.name).font(.system(size: 13, weight: .medium))
-                Text(verbatim: "localhost:\(house.port)")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 8) {
+                        Text(house.name).font(.system(size: 13, weight: .medium))
+                        Text(verbatim: "localhost:\(house.port)")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
+                    if let age = details.age {
+                        Text(age).font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
             }
             Spacer(minLength: 0)
             if let status = details.status {
