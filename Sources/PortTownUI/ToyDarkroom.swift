@@ -2,28 +2,22 @@ import AppKit
 import Metal
 import SceneKit
 
-@MainActor
-public final class ToyStudio {
-    public static let size = CGSize(width: 84, height: 96)
+actor ToyDarkroom {
+    static let size = CGSize(width: 84, height: 96)
 
-    private struct Shot: Hashable {
+    private let scale: CGFloat
+    private lazy var renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+
+    init(scale: CGFloat) { self.scale = scale }
+
+    func take(_ house: ToyHouse?, pose: ToyPose, isDark: Bool) -> CGImage? {
+        autoreleasepool { take(Shot(house: house, pose: pose, isDark: isDark)) }
+    }
+
+    private struct Shot {
         let house: ToyHouse?
         let pose: ToyPose
         let isDark: Bool
-    }
-
-    private let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
-    private let scale: CGFloat
-    private var photos: [Shot: CGImage] = [:]
-
-    public init(scale: CGFloat) { self.scale = scale }
-
-    public func photo(of house: ToyHouse?, pose: ToyPose, isDark: Bool) -> CGImage? {
-        let shot = Shot(house: house, pose: pose, isDark: isDark)
-        if let photo = photos[shot] { return photo }
-        let photo = take(shot)
-        photos[shot] = photo
-        return photo
     }
 
     private func take(_ shot: Shot) -> CGImage? {
