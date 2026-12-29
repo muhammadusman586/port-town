@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ServerKind: String, Sendable {
+public enum ServerKind: String, Codable, Sendable {
     case project
     case database
     case tool
