@@ -22,23 +22,50 @@ func waitForInputToClose() {
     while read(STDIN_FILENO, &byte, 1) > 0 {}
 }
 
+func start(_ arguments: String...) -> pid_t {
+    var child: pid_t = 0
+    var words = ([CommandLine.arguments[0]] + arguments).map { strdup($0) } + [nil]
+    guard posix_spawn(&child, CommandLine.arguments[0], nil, nil, &words, environ) == 0 else { exit(1) }
+    return child
+}
+
+func isInputClosed() -> Bool {
+    var input = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
+    return poll(&input, 1, 100) > 0 && input.revents & Int16(POLLHUP) != 0
+}
+
+func watch(port: UInt16) -> Never {
+    print(port, 0)
+    fflush(stdout)
+    while !isInputClosed() {
+        var status: Int32 = 0
+        waitpid(start("quiet", String(port)), &status, 0)
+    }
+    exit(0)
+}
+
 let mode = CommandLine.arguments.dropFirst().first ?? "one"
+let wantedPort = CommandLine.arguments.dropFirst(2).first.flatMap { UInt16($0) } ?? 0
 
 if mode == "hold" {
     waitForInputToClose()
     exit(0)
 }
 
-guard let port = listen(on: "127.0.0.1", port: 0) else { exit(1) }
+if mode == "watcher" { watch(port: wantedPort) }
+if mode == "stubborn" { signal(SIGTERM, SIG_IGN) }
+
+guard let port = listen(on: "127.0.0.1", port: wantedPort) else { exit(1) }
+
+if mode == "quiet" {
+    waitForInputToClose()
+    exit(0)
+}
 
 if mode == "two-addresses", listen(on: "::1", port: port) == nil { exit(1) }
 if mode == "two-ports", listen(on: "127.0.0.1", port: 0) == nil { exit(1) }
 
-var child: pid_t = 0
-if mode == "shared" {
-    var arguments: [UnsafeMutablePointer<CChar>?] = [strdup(CommandLine.arguments[0]), strdup("hold"), nil]
-    guard posix_spawn(&child, CommandLine.arguments[0], nil, nil, &arguments, nil) == 0 else { exit(1) }
-}
+let child = mode == "shared" ? start("hold") : 0
 
 print(port, child)
 fflush(stdout)
