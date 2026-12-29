@@ -6,6 +6,7 @@ import Testing
 struct SampleReader: ProcessReading {
     let sample: [RunningProcess]
     func processes() -> [RunningProcess] { sample }
+    func process(_ pid: Int32) -> RunningProcess? { sample.first { $0.identity.pid == pid } }
 }
 
 func process(

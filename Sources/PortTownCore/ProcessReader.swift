@@ -3,6 +3,7 @@ import Foundation
 
 public protocol ProcessReading: Sendable {
     func processes() -> [RunningProcess]
+    func process(_ pid: Int32) -> RunningProcess?
 }
 
 public struct ProcessReader: ProcessReading {
@@ -13,19 +14,30 @@ public struct ProcessReader: ProcessReading {
         return pids(of: user).compactMap { pid in
             guard let info = basicInfo(pid), info.pbi_uid == user else { return nil }
             let listeners = listeners(pid)
-            return RunningProcess(
-                identity: ProcessIdentity(
-                    pid: pid,
-                    startedAtMicroseconds: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec
-                ),
-                parent: Int32(bitPattern: info.pbi_ppid),
-                user: info.pbi_uid,
-                name: name(info),
-                executable: listeners.isEmpty ? "" : executable(pid),
-                folder: listeners.isEmpty ? "" : folder(pid),
-                listeners: listeners
-            )
+            return process(pid, info, listeners: listeners, isDetailed: !listeners.isEmpty)
         }
+    }
+
+    public func process(_ pid: Int32) -> RunningProcess? {
+        guard pid > 0, let info = basicInfo(pid) else { return nil }
+        return process(pid, info, listeners: listeners(pid), isDetailed: true)
+    }
+
+    private func process(
+        _ pid: Int32, _ info: proc_bsdinfo, listeners: [Listener], isDetailed: Bool
+    ) -> RunningProcess {
+        RunningProcess(
+            identity: ProcessIdentity(
+                pid: pid,
+                startedAtMicroseconds: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec
+            ),
+            parent: Int32(bitPattern: info.pbi_ppid),
+            user: info.pbi_uid,
+            name: name(info),
+            executable: isDetailed ? executable(pid) : "",
+            folder: isDetailed ? folder(pid) : "",
+            listeners: listeners
+        )
     }
 
     private func pids(of user: uid_t) -> [Int32] {
@@ -40,7 +52,8 @@ public struct ProcessReader: ProcessReading {
     private func basicInfo(_ pid: Int32) -> proc_bsdinfo? {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? info : nil
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return info.pbi_status == UInt32(SZOMB) ? nil : info
     }
 
     private func name(_ info: proc_bsdinfo) -> String {

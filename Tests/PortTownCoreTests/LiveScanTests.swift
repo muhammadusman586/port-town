@@ -10,11 +10,14 @@ final class LiveServer {
     private let task = Process()
     private let input = Pipe()
 
-    init(_ mode: String, in folder: String) throws {
-        let built = Bundle(for: LiveServer.self).bundleURL.deletingLastPathComponent().appending(path: "TestServer")
+    static var program: URL {
+        Bundle(for: LiveServer.self).bundleURL.deletingLastPathComponent().appending(path: "TestServer")
+    }
+
+    init(_ mode: String, port wanted: UInt16 = 0, in folder: String, program: URL = LiveServer.program) throws {
         let output = Pipe()
-        task.executableURL = built
-        task.arguments = [mode]
+        task.executableURL = program
+        task.arguments = [mode, String(wanted)]
         task.currentDirectoryURL = URL(filePath: folder)
         task.standardInput = input
         task.standardOutput = output

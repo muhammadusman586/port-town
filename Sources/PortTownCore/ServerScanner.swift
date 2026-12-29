@@ -36,19 +36,26 @@ public struct ServerScanner: Sendable {
     }
 
     private func server(_ process: RunningProcess, listeners: [Listener]) -> Server? {
-        guard let port = mainPort(listeners), !ProcessRules.isLeftOut(process) else { return nil }
-        let database = ProcessRules.databaseName(process)
-        let project = database == nil ? ProjectFinder(home: home).project(in: process.folder) : nil
-        if database == nil, project == nil, ProcessRules.needsProject(process, home: home) { return nil }
+        guard let port = mainPort(listeners), let label = label(process) else { return nil }
         return Server(
             id: process.identity,
-            name: database ?? project?.name ?? ProcessRules.program(process),
-            place: project?.place,
-            kind: database != nil ? .database : project != nil ? .project : .tool,
+            name: label.name,
+            place: label.place,
+            kind: label.kind,
             port: port,
             listeners: listeners,
             folder: process.folder
         )
+    }
+
+    func label(_ process: RunningProcess) -> (name: String, place: String?, kind: ServerKind)? {
+        guard process.user == user, !ProcessRules.isLeftOut(process) else { return nil }
+        if let database = ProcessRules.databaseName(process) { return (database, nil, .database) }
+        if let project = ProjectFinder(home: home).project(in: process.folder) {
+            return (project.name, project.place, .project)
+        }
+        guard !ProcessRules.needsProject(process, home: home) else { return nil }
+        return (ProcessRules.program(process), nil, .tool)
     }
 
     private func ancestors(of pid: Int32, parents: [Int32: Int32]) -> [Int32] {
