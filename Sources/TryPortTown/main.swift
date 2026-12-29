@@ -29,7 +29,14 @@ let ending = NotificationCenter.default.addObserver(
 if let index = words.firstIndex(of: "--pictures"), words.indices.contains(index + 1) {
     let folder = URL(filePath: words[index + 1])
     Task {
-        await Tour(portTown, folder: folder, isMany: words.contains("--many")).walk()
+        let tour = Tour(portTown, folder: folder, isMany: words.contains("--many"))
+        if words.contains("--rest") {
+            await tour.rest()
+        } else if words.contains("--menu-bar") {
+            await tour.visitMenuBar()
+        } else {
+            await tour.walk()
+        }
         app.terminate(nil)
     }
 }

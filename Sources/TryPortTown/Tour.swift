@@ -33,6 +33,70 @@ struct Tour {
         if !isMany { await switchOffTeaShop() }
     }
 
+    func rest() async {
+        await visitMenuBar()
+        await pause(3)
+        let before = processorTime
+        await pause(60)
+        print("processor time in 60 s with the panel closed:", processorTime - before, "s")
+    }
+
+    private var processorTime: Double {
+        var usage = rusage()
+        getrusage(RUSAGE_SELF, &usage)
+        return [usage.ru_utime, usage.ru_stime].reduce(0) { $0 + Double($1.tv_sec) + Double($1.tv_usec) / 1_000_000 }
+    }
+
+    func visitMenuBar() async {
+        await pause(1.5)
+        await town.model.refresh()
+        await pause(0.8)
+        let start = ContinuousClock.now
+        click(.leftMouseDown)
+        while !town.panel.isVisible, ContinuousClock.now - start < .seconds(2) { await pause(0.002) }
+        print("open after", ContinuousClock.now - start)
+        check("a click opens the panel", town.panel.isVisible)
+        check("the panel gets the keys", town.panel.isKeyWindow)
+        await pause(0.3)
+        let screen = town.panel.screen?.visibleFrame ?? .zero
+        check("the panel is inside the screen", screen.insetBy(dx: 0, dy: -4).contains(town.panel.frame))
+        picture("menu-bar")
+        await pause(1.6)
+        click(.leftMouseDown)
+        await pause(0.2)
+        check("a second click closes it", !town.panel.isVisible)
+        click(.leftMouseDown)
+        await pause(0.3)
+        check("a third click opens it again", town.panel.isVisible)
+        town.panel.resignKey()
+        check("leaving the panel closes it", !town.panel.isVisible)
+        var titles: [String] = []
+        let watch = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            nonisolated(unsafe) let menu = note.object as? NSMenu
+            MainActor.assumeIsolated {
+                titles = menu?.items.map(\.title) ?? []
+                menu?.perform(#selector(NSMenu.cancelTracking), with: nil, afterDelay: 0.1, inModes: [.eventTracking])
+            }
+        }
+        click(.rightMouseDown)
+        await pause(0.8)
+        NotificationCenter.default.removeObserver(watch)
+        check("a right click offers Quit", titles == ["Quit Port Town"])
+    }
+
+    private func click(_ type: NSEvent.EventType) {
+        guard let button = town.item?.button, let window = button.window else { return }
+        let place = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+        for type in [type, type == .leftMouseDown ? .leftMouseUp : .rightMouseUp] {
+            let event = NSEvent.mouseEvent(
+                with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+            event.map { NSApp.postEvent($0, atStart: false) }
+        }
+    }
+
     private func visitFew(_ look: String) async {
         press(124)
         press(124)

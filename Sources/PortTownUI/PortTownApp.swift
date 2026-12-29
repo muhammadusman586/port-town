@@ -8,7 +8,7 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
     public let panel = TownWindow()
 
     private let studio = ToyStudio(scale: 2)
-    private var item: NSStatusItem?
+    public private(set) var item: NSStatusItem?
     private var closedAt = Date.distantPast
     private var top = CGPoint.zero
 
