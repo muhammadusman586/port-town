@@ -15,6 +15,7 @@ let twelve =
     ]
 let scale: CGFloat = 3
 let studio = ToyStudio(scale: scale)
+let runningBar = HouseBar(actions: [.open, .switchOff])
 
 @MainActor func picture(_ panel: TownPanel, isDark: Bool, scale: CGFloat, hasShadow: Bool = true) -> CGImage {
     let desk = Color(white: isDark ? 0.09 : 0.94)
@@ -39,16 +40,15 @@ let studio = ToyStudio(scale: scale)
     guard CGImageDestinationFinalize(output) else { fatalError("Could not save \(file.path)") }
 }
 
-@MainActor func switchOff(at time: Double) -> CGImage {
+@MainActor func switchOff(at time: Double) async -> CGImage {
     let press = 1.0
     let since = time - press - 0.12
     var houses = five
     houses[0].isRunning = since < 0.3
-    let light = since < 0 ? 1 : since < 0.08 ? 0.35 : since < 0.16 ? 0.8 : max(0, 0.8 - (since - 0.16) / 0.3)
-    let squash = since < 0 ? 0 : 0.16 * sin(since * 17) * exp(-since * 6)
+    let moment = await studio.moment(of: houses[0], pose: .switchingOff(at: since), isDark: false)
     let panel = TownPanel(
-        houses: houses, selected: houses[0].id, poses: [houses[0].id: ToyPose(light: light, squash: squash)],
-        isPressing: time >= press && since < 0.05, studio: studio)
+        houses: houses, selected: houses[0].id, bar: since < 0.3 ? runningBar : HouseBar(status: "Switched off"),
+        moments: [houses[0].id: moment!], pressed: time >= press && since < 0.05 ? .switchOff : nil, studio: studio)
     return picture(panel, isDark: false, scale: 2, hasShadow: false)
 }
 
@@ -60,11 +60,14 @@ let panels: [(String, [ToyHouse], ToyHouse.ID?)] = [
 ]
 for (name, houses, selected) in panels {
     for isDark in [false, true] {
-        let image = picture(TownPanel(houses: houses, selected: selected, studio: studio), isDark: isDark, scale: scale)
+        await studio.prepare(houses, isDark: isDark)
+        let panel = TownPanel(houses: houses, selected: selected, bar: selected.map { _ in runningBar }, studio: studio)
+        let image = picture(panel, isDark: isDark, scale: scale)
         save([image], folder.appending(path: "\(name)-\(isDark ? "dark" : "light").png"), type: "public.png")
     }
 }
 if CommandLine.arguments.contains("--moving") {
-    let frames = (0..<60).map { switchOff(at: Double($0) / 20) }
+    var frames: [CGImage] = []
+    for frame in 0..<60 { frames.append(await switchOff(at: Double(frame) / 20)) }
     save(frames, folder.appending(path: "switch-off.gif"), type: "com.compuserve.gif", delay: 0.05)
 }

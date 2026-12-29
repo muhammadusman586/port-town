@@ -9,9 +9,12 @@ let package = Package(
     ],
     targets: [
         .target(name: "PortTownCore"),
-        .target(name: "PortTownUI"),
+        .target(name: "PortTownUI", dependencies: ["PortTownCore"]),
+        .executableTarget(name: "PortTown", dependencies: ["PortTownUI"]),
+        .executableTarget(name: "TryPortTown", dependencies: ["PortTownCore", "PortTownUI", "TestServer"]),
         .executableTarget(name: "PanelPictures", dependencies: ["PortTownUI"]),
         .executableTarget(name: "TestServer"),
         .testTarget(name: "PortTownCoreTests", dependencies: ["PortTownCore", "TestServer"]),
+        .testTarget(name: "PortTownUITests", dependencies: ["PortTownCore", "PortTownUI"]),
     ]
 )

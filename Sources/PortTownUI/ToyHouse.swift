@@ -1,18 +1,27 @@
 import Foundation
 
 public struct ToyHouse: Identifiable, Hashable, Sendable {
+    public let id: String
     public let name: String
+    public let place: String?
     public let port: UInt16
     public let isDatabase: Bool
     public var isRunning: Bool
 
-    public var id: String { "\(name):\(port)" }
-
-    public init(_ name: String, _ port: UInt16, isDatabase: Bool = false, isRunning: Bool = true) {
+    public init(
+        _ name: String, _ port: UInt16, isDatabase: Bool = false, isRunning: Bool = true, place: String? = nil,
+        id: String? = nil
+    ) {
+        self.id = id ?? "\(name):\(port)"
+        self.place = place
         self.name = name
         self.port = port
         self.isDatabase = isDatabase
         self.isRunning = isRunning
+    }
+
+    var design: [Int] {
+        isDatabase ? [pick("dome", from: 4)] : [pick("shape", from: 5), pick("paint", from: 8), pick("door", from: 2)]
     }
 
     func pick(_ choice: String, from count: Int) -> Int {
@@ -32,4 +41,10 @@ public struct ToyPose: Hashable, Sendable {
 
     public static let running = ToyPose(light: 1)
     public static let stopped = ToyPose(light: 0)
+
+    public static func switchingOff(at time: Double) -> ToyPose {
+        guard time > 0 else { return .running }
+        let light = time < 0.08 ? 0.35 : time < 0.16 ? 0.8 : max(0, 0.8 - (time - 0.16) / 0.3)
+        return ToyPose(light: light, squash: 0.16 * sin(time * 17) * exp(-time * 6))
+    }
 }

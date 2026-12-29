@@ -1,36 +1,52 @@
 import SwiftUI
 
 public struct TownPanel: View {
+    public static let cellHeight: CGFloat = 140
+
     private let houses: [ToyHouse]
     private let selected: ToyHouse.ID?
-    private let poses: [ToyHouse.ID: ToyPose]
-    private let isPressing: Bool
+    private let details: HouseBar?
+    private let moments: [ToyHouse.ID: CGImage]
+    private let pressed: BarAction?
+    private let focusedAction: Int?
+    private let showsFocus: Bool
+    private let isLooking: Bool
+    private let maxHeight: CGFloat
     private let studio: ToyStudio
     private let select: (ToyHouse.ID) -> Void
-    private let open: (ToyHouse) -> Void
-    private let switchOff: (ToyHouse) -> Void
+    private let act: (BarAction) -> Void
 
     @Environment(\.colorScheme) private var scheme
 
     public init(
-        houses: [ToyHouse], selected: ToyHouse.ID? = nil, poses: [ToyHouse.ID: ToyPose] = [:],
-        isPressing: Bool = false, studio: ToyStudio, select: @escaping (ToyHouse.ID) -> Void = { _ in },
-        open: @escaping (ToyHouse) -> Void = { _ in }, switchOff: @escaping (ToyHouse) -> Void = { _ in }
+        houses: [ToyHouse], selected: ToyHouse.ID? = nil, bar: HouseBar? = nil,
+        moments: [ToyHouse.ID: CGImage] = [:], pressed: BarAction? = nil,
+        focusedAction: Int? = nil, showsFocus: Bool = false, isLooking: Bool = false, maxHeight: CGFloat = .infinity,
+        studio: ToyStudio, select: @escaping (ToyHouse.ID) -> Void = { _ in },
+        act: @escaping (BarAction) -> Void = { _ in }
     ) {
         self.houses = houses
         self.selected = selected
-        self.poses = poses
-        self.isPressing = isPressing
+        details = bar
+        self.moments = moments
+        self.pressed = pressed
+        self.focusedAction = focusedAction
+        self.showsFocus = showsFocus
+        self.isLooking = isLooking
+        self.maxHeight = maxHeight
         self.studio = studio
         self.select = select
-        self.open = open
-        self.switchOff = switchOff
+        self.act = act
+    }
+
+    public static func perRow(_ count: Int) -> Int {
+        count <= 5 || count.isMultiple(of: 5) || count > 12 ? 5 : 4
     }
 
     public var body: some View {
         VStack(spacing: 0) {
             if houses.isEmpty { empty } else { town }
-            if let house = houses.first(where: { $0.id == selected }) { bar(house) }
+            if let details, let house = houses.first(where: { $0.id == selected }) { bar(house, details) }
         }
         .frame(width: 440)
         .background(Color(nsColor: NSColor(hex: isDark ? 0x1F1F21 : 0xFFFFFF)))
@@ -42,24 +58,41 @@ public struct TownPanel: View {
     private var line: Color { Color.primary.opacity(isDark ? 0.16 : 0.12) }
 
     private var rows: [[ToyHouse]] {
-        let perRow = houses.count <= 5 ? 5 : houses.count.isMultiple(of: 5) || houses.count > 12 ? 5 : 4
+        let perRow = Self.perRow(houses.count)
         return stride(from: 0, to: houses.count, by: perRow).map {
             Array(houses[$0..<min($0 + perRow, houses.count)])
         }
     }
 
-    private var town: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(rows, id: \.first?.id) { row in
-                HStack(spacing: 0) {
-                    ForEach(row) { house in cell(house) }
+    private var townHeight: CGFloat { CGFloat(rows.count) * (Self.cellHeight + 10) + 12 }
+    private var roomForTown: CGFloat { maxHeight - (details == nil ? 0 : 46) }
+
+    @ViewBuilder private var town: some View {
+        if townHeight <= roomForTown {
+            VStack(alignment: .leading, spacing: 10) { street }.padding(townEdges)
+        } else {
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 10) { street }.padding(townEdges)
                 }
-                .frame(maxWidth: .infinity, alignment: rows.count > 1 ? .leading : .center)
+                .frame(height: max(Self.cellHeight, roomForTown))
+                .onChange(of: selected, initial: true) {
+                    guard let row = rows.first(where: { $0.contains { $0.id == selected } }) else { return }
+                    reader.scrollTo(row.first?.id)
+                }
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+    }
+
+    private var townEdges: EdgeInsets { EdgeInsets(top: 14, leading: 10, bottom: 8, trailing: 10) }
+
+    private var street: some View {
+        ForEach(rows, id: \.first?.id) { row in
+            HStack(spacing: 0) {
+                ForEach(row) { house in cell(house) }
+            }
+            .frame(maxWidth: .infinity, alignment: rows.count > 1 ? .leading : .center)
+        }
     }
 
     private var cellWidth: CGFloat { 420 / CGFloat(rows.map(\.count).max().map { max($0, 4) } ?? 5) }
@@ -69,7 +102,7 @@ public struct TownPanel: View {
             select(house.id)
         } label: {
             VStack(spacing: 1) {
-                photo(house, pose: poses[house.id] ?? (house.isRunning ? .running : .stopped))
+                photo(house)
                 Text(house.name)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(house.isRunning ? .primary : .secondary)
@@ -82,19 +115,34 @@ public struct TownPanel: View {
             .padding(.horizontal, 5)
             .padding(.top, 6)
             .padding(.bottom, 8)
-            .frame(width: cellWidth)
+            .frame(width: cellWidth, height: Self.cellHeight, alignment: .top)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.primary.opacity(house.id == selected ? 0.06 : 0)))
+                    .fill(Color.primary.opacity(house.id == selected ? 0.06 : 0))
+            )
+            .overlay {
+                if showsFocus, house.id == selected, focusedAction == nil { FocusRing(radius: 10) }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(house.name), port \(String(house.port)), \(house.isRunning ? "running" : "stopped")")
+        .help([house.name, house.place].compactMap(\.self).joined(separator: "\n"))
+        .accessibilityLabel(spoken(house))
         .accessibilityAddTraits(house.id == selected ? .isSelected : [])
     }
 
-    private func photo(_ house: ToyHouse?, pose: ToyPose) -> some View {
+    private func spoken(_ house: ToyHouse) -> String {
+        [
+            house.name, house.place, house.isDatabase ? "database" : nil, "port \(house.port)",
+            house.isRunning ? "running" : "stopped",
+        ].compactMap(\.self).joined(separator: ", ")
+    }
+
+    private func photo(_ house: ToyHouse?) -> some View {
         Group {
-            if let image = studio.photo(of: house, pose: pose, isDark: isDark) {
+            if let image = house.flatMap({ moments[$0.id] })
+                ?? studio.photo(of: house, isLit: house?.isRunning ?? true, isDark: isDark)
+            {
                 Image(decorative: image, scale: 1).resizable().interpolation(.high)
             }
         }
@@ -103,8 +151,8 @@ public struct TownPanel: View {
 
     private var empty: some View {
         VStack(spacing: 2) {
-            photo(nil, pose: .running)
-            Text("Nothing is running").font(.system(size: 13, weight: .medium))
+            photo(nil)
+            Text(isLooking ? "Looking for projects…" : "Nothing is running").font(.system(size: 13, weight: .medium))
             Text("Start a project and its house appears.").font(.system(size: 12)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -112,18 +160,30 @@ public struct TownPanel: View {
         .padding(.bottom, 30)
     }
 
-    private func bar(_ house: ToyHouse) -> some View {
+    private func bar(_ house: ToyHouse, _ details: HouseBar) -> some View {
         HStack(spacing: 8) {
-            Text(house.name).font(.system(size: 13, weight: .medium))
-            Text(verbatim: "localhost:\(house.port)")
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-            Spacer()
-            if house.isRunning {
-                if !house.isDatabase { Button("Open") { open(house) }.buttonStyle(QuietButton()) }
-                Button("Switch off") { switchOff(house) }.buttonStyle(QuietButton(isHeld: isPressing))
+            if let message = details.message {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(house.name).font(.system(size: 13, weight: .medium))
+                    Text(message).font(.system(size: 11)).foregroundStyle(.secondary).minimumScaleFactor(0.9)
+                }
             } else {
-                Text("Switched off").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(house.name).font(.system(size: 13, weight: .medium))
+                Text(verbatim: "localhost:\(house.port)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            Spacer(minLength: 0)
+            if let status = details.status {
+                Text(status).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize()
+            }
+            ForEach(Array(details.actions.enumerated()), id: \.element) { index, action in
+                Button(action.rawValue) { act(action) }
+                    .buttonStyle(
+                        QuietButton(isHeld: pressed == action, isFocused: showsFocus && focusedAction == index)
+                    )
+                    .fixedSize()
             }
         }
         .lineLimit(1)
@@ -133,8 +193,18 @@ public struct TownPanel: View {
     }
 }
 
+private struct FocusRing: View {
+    let radius: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
+    }
+}
+
 private struct QuietButton: ButtonStyle {
-    var isHeld = false
+    let isHeld: Bool
+    let isFocused: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         let isDown = configuration.isPressed || isHeld
@@ -146,5 +216,7 @@ private struct QuietButton: ButtonStyle {
                 RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(isDown ? 0.14 : 0.03))
             )
             .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.primary.opacity(0.16)))
+            .overlay { if isFocused { FocusRing(radius: 7).padding(-2) } }
+            .contentShape(Rectangle())
     }
 }
