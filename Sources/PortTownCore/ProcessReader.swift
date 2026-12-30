@@ -23,6 +23,12 @@ public struct ProcessReader: ProcessReading {
         return process(pid, info, listeners: listeners(pid), isDetailed: true)
     }
 
+    /// Where every process of this user is working, servers or not.
+    public static let workingFolders: @Sendable () -> [String] = {
+        let reader = ProcessReader()
+        return reader.pids(of: getuid()).map(reader.folder).filter { !$0.isEmpty }
+    }
+
     private func process(
         _ pid: Int32, _ info: proc_bsdinfo, listeners: [Listener], isDetailed: Bool
     ) -> RunningProcess {

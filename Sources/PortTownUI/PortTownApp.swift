@@ -9,28 +9,54 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
     public let panel = TownWindow()
 
     private let studio = ToyStudio(scale: 2)
+    public let tabs = PanelTabs()
+    private let space: SpaceModel?
     public private(set) var item: NSStatusItem?
     private var closedAt = Date.distantPast
     private var top = CGPoint.zero
 
-    public init(world: TownWorld, memory: TownMemory, now: @escaping () -> Date = { Date() }) {
+    public init(
+        world: TownWorld, memory: TownMemory, space: SpaceWorld? = nil, now: @escaping () -> Date = { Date() }
+    ) {
         model = TownModel(world: world, memory: memory, now: now)
+        self.space = space.map(SpaceModel.init)
         super.init()
         panel.delegate = self
-        panel.press = { [model] key in model.press(key, perRow: TownPanel.perRow(model.houses.count)) }
+        panel.press = { [weak self] in self?.press($0) }
+        panel.choose = { [tabs, hasSpace = space != nil] in if hasSpace { tabs.show($0) } }
+        tabs.changed = { [weak self] in self?.changed(to: $0) }
         model.close = { [weak self] in self?.close() }
-        model.announce = { [panel] text in
-            guard panel.isVisible else { return }
-            NSAccessibility.post(
-                element: panel, notification: .announcementRequested,
-                userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
-        }
+        model.announce = { [weak self] in self?.announce($0) }
+        self.space?.close = { [weak self] in self?.close() }
+        self.space?.announce = { [weak self] in self?.announce($0) }
+        self.space?.reveal = { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: $0.path)]) }
         model.housesChanged = { [weak self] in self?.takePhotos() }
     }
 
-    public static func run(world: TownWorld, memory: TownMemory) {
+    private func press(_ key: TownKey) {
+        if tabs.current == .space {
+            space?.press(key)
+        } else {
+            model.press(key, perRow: TownPanel.perRow(model.houses.count))
+        }
+    }
+
+    private func announce(_ text: String) {
+        guard panel.isVisible else { return }
+        NSAccessibility.post(
+            element: panel, notification: .announcementRequested,
+            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    /// The disk is searched only once somebody asks to see it.
+    private func changed(to tab: PanelTab) {
+        guard panel.isVisible else { return }
+        if tab == .space { space?.opened() } else { space?.closed() }
+    }
+
+    public static func run(world: TownWorld, memory: TownMemory, space: SpaceWorld) {
         let app = NSApplication.shared
-        let town = PortTownApp(world: world, memory: memory)
+        let town = PortTownApp(world: world, memory: memory, space: space)
         app.setActivationPolicy(.accessory)
         app.delegate = town
         withExtendedLifetime(town) { app.run() }
@@ -65,15 +91,17 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
         panel.contentView = nil  // no smoke to draw while nobody looks
         item?.button?.highlight(false)
         model.panelClosed()
+        space?.closed()
+        tabs.show(.town)
     }
 
     public func windowDidResignKey(_ notification: Notification) { close() }
 
     public func show(top: CGPoint, in room: CGRect) {
         self.top = CGPoint(x: min(max(top.x, room.minX + 220), room.maxX - 220), y: top.y)
-        let view = TownView(model: model, studio: studio, maxHeight: min(540, top.y - room.minY)) { [weak self] size in
-            self?.fit(size)
-        }
+        let view = PanelView(
+            town: model, space: space, tabs: tabs, studio: studio, maxHeight: min(540, top.y - room.minY)
+        ) { [weak self] size in self?.fit(size) }
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         panel.contentView = host
@@ -128,8 +156,27 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 }
 
+private struct PanelView: View {
+    let town: TownModel
+    let space: SpaceModel?
+    let tabs: PanelTabs
+    let studio: ToyStudio
+    let maxHeight: CGFloat
+    let resized: (CGSize) -> Void
+
+    var body: some View {
+        if let space, tabs.current == .space {
+            SpacePanel(model: space, studio: studio, tabs: tabs, maxHeight: maxHeight, resized: resized)
+        } else {
+            TownView(
+                model: town, studio: studio, tabs: space == nil ? nil : tabs, maxHeight: maxHeight, resized: resized)
+        }
+    }
+}
+
 public final class TownWindow: NSPanel {
     var press: (TownKey) -> Void = { _ in }
+    var choose: (PanelTab) -> Void = { _ in }
 
     init() {
         super.init(
@@ -151,6 +198,8 @@ public final class TownWindow: NSPanel {
         guard event.type == .keyDown else { return super.sendEvent(event) }
         let modifiers = event.modifierFlags.intersection([.command, .control, .option])
         if modifiers == .command, event.charactersIgnoringModifiers == "q" { return NSApp.terminate(nil) }
+        if modifiers == .command, event.charactersIgnoringModifiers == "1" { return choose(.town) }
+        if modifiers == .command, event.charactersIgnoringModifiers == "2" { return choose(.space) }
         guard modifiers.isEmpty, let key = Self.key(event) else { return super.sendEvent(event) }
         press(key)
     }

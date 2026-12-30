@@ -46,9 +46,27 @@ Test runs that open servers on random ports don't fill the town. They leave one 
 | Arrows, Return | Choose a house and open it |
 | Tab | Reach the buttons |
 | Escape | Close |
+| Command-1, Command-2 | Switch between Town and Free up space |
 | Right-click the menu bar house | Start at Login, Quit |
 
 Switching off asks the server to stop politely. If it doesn't listen, Port Town asks you before it uses force.
+
+## Free up space
+
+Old projects fill the disk. Open the **Free up space** tab to see what they left behind.
+
+<img src="./docs/app/free-up-space-light.png" width="496" alt="A panel like the town, with a dark house for each old project. A list of packages, old worktrees, package caches and temporary folders with their sizes." />
+
+| | |
+|---|---|
+| Packages | `node_modules` in projects nobody touched for a day. Only if there is a lock file to install them again |
+| Old worktrees | Untouched for a week. Nothing uncommitted, unpushed or ignored by git, like `.env` |
+| Package caches | npm, Yarn and pnpm, when they have rested for an hour |
+| Temporary folders | Only shown, because they can hold unsaved work |
+
+Click what should go, or use the arrows and Space. Nothing is chosen for you, and it asks before deleting. Each item is checked again just before it goes, and anything in use stays. Deleting skips the Trash.
+
+It does not look in Library, Downloads, Movies, Music, Pictures or hidden folders in your home folder, except for the caches above. Worktrees need git from Homebrew or Apple's developer tools.
 
 ## Good to know
 
@@ -57,7 +75,7 @@ Switching off asks the server to stop politely. If it doesn't listen, Port Town 
 - It can't start a project or a container or show its logs.
 - Two servers from the same folder that both come back on new ports can swap houses.
 - "Running for 3 days" counts from when the server started, sleep included.
-- macOS may ask for access to Desktop, Documents or Downloads. It is only used to read project names.
+- macOS may ask for access to Desktop, Documents or Downloads. It is only used to read project names and find what they left behind.
 - It is only tested on macOS 27, and it does not update itself.
 
 Nothing leaves your Mac: no account, no server, no tracking.

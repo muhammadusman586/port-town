@@ -14,6 +14,7 @@ public struct TownPanel: View {
     private let maxHeight: CGFloat
     private let smoke: Smoke
     private let studio: ToyStudio
+    private let tabs: PanelTabs?
     private let select: (ToyHouse.ID) -> Void
     private let act: (BarAction) -> Void
 
@@ -23,7 +24,8 @@ public struct TownPanel: View {
         houses: [ToyHouse], selected: ToyHouse.ID? = nil, bar: HouseBar? = nil,
         moments: [ToyHouse.ID: CGImage] = [:], pressed: BarAction? = nil,
         focusedAction: Int? = nil, showsFocus: Bool = false, isLooking: Bool = false, maxHeight: CGFloat = .infinity,
-        smoke: Smoke = .none, studio: ToyStudio, select: @escaping (ToyHouse.ID) -> Void = { _ in },
+        smoke: Smoke = .none, studio: ToyStudio, tabs: PanelTabs? = nil,
+        select: @escaping (ToyHouse.ID) -> Void = { _ in },
         act: @escaping (BarAction) -> Void = { _ in }
     ) {
         self.houses = houses
@@ -37,6 +39,7 @@ public struct TownPanel: View {
         self.maxHeight = maxHeight
         self.smoke = smoke
         self.studio = studio
+        self.tabs = tabs
         self.select = select
         self.act = act
     }
@@ -47,17 +50,15 @@ public struct TownPanel: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            if let tabs { TabRow(tabs: tabs) }
             if houses.isEmpty { empty } else { town }
             if let details, let house = houses.first(where: { $0.id == selected }) { bar(house, details) }
         }
-        .frame(width: 440)
-        .background(Color(nsColor: NSColor(hex: isDark ? 0x1F1F21 : 0xFFFFFF)))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(line, lineWidth: 1))
+        .modifier(PanelLook())
     }
 
     private var isDark: Bool { scheme == .dark }
-    private var line: Color { Color.primary.opacity(isDark ? 0.16 : 0.12) }
+    private var line: Color { PanelLook.line(scheme) }
 
     private var rows: [[ToyHouse]] {
         let perRow = Self.perRow(houses.count)
@@ -67,7 +68,7 @@ public struct TownPanel: View {
     }
 
     private var townHeight: CGFloat { CGFloat(rows.count) * (Self.cellHeight + 10) + 12 }
-    private var roomForTown: CGFloat { maxHeight - (details == nil ? 0 : 46) }
+    private var roomForTown: CGFloat { maxHeight - (details == nil ? 0 : 46) - (tabs == nil ? 0 : TabRow.height) }
 
     @ViewBuilder private var town: some View {
         if townHeight <= roomForTown {
@@ -203,7 +204,22 @@ public struct TownPanel: View {
     }
 }
 
-private struct FocusRing: View {
+struct PanelLook: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    static func line(_ scheme: ColorScheme) -> Color { Color.primary.opacity(scheme == .dark ? 0.16 : 0.12) }
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: 440)
+            .background(Color(nsColor: NSColor(hex: scheme == .dark ? 0x1F1F21 : 0xFFFFFF)))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Self.line(scheme), lineWidth: 1))
+    }
+}
+
+struct FocusRing: View {
     let radius: CGFloat
 
     var body: some View {
@@ -212,7 +228,7 @@ private struct FocusRing: View {
     }
 }
 
-private struct QuietButton: ButtonStyle {
+struct QuietButton: ButtonStyle {
     let isHeld: Bool
     let isFocused: Bool
 
