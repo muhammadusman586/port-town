@@ -14,7 +14,7 @@ A Mac menu bar app. It finds the servers running on this Mac and draws each one 
 
 ## Not in the first version
 
-Starting projects, reading logs, Docker containers as separate houses, Windows and Linux.
+Starting projects, reading logs, Windows and Linux.
 
 ## Choices
 

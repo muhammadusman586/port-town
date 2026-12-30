@@ -29,7 +29,10 @@ Rather not trust a download? [Build it yourself](#development).
 |---|---|
 | Lights on | A project that is running, with its name and port |
 | Round tower | A database, like Postgres or Redis. Switching one off asks first |
+| On a blue container | It runs in Docker |
 | Dark | A project that stopped in the last week, so you remember its port |
+
+<img src="./docs/look/docker-light.png" width="496" alt="Five toy houses. Four of them, one a database tower, stand on blue shipping containers." />
 
 A project's house looks the same every time. Running houses come first.
 
@@ -50,8 +53,8 @@ Switching off asks the server to stop politely. If it doesn't listen, Port Town 
 ## Good to know
 
 - It only shows servers started by you. It hides macOS and its apps, and never asks for admin rights.
-- Docker containers are not separate houses.
-- It can't start a project or show its logs.
+- Docker containers appear when they have a port open on your Mac. Tested with Docker Desktop only. Switching one off never touches Docker itself or your other containers.
+- It can't start a project or a container or show its logs.
 - Two servers from the same folder that both come back on new ports can swap houses.
 - "Running for 3 days" counts from when the server started, sleep included.
 - macOS may ask for access to Desktop, Documents or Downloads. It is only used to read project names.
@@ -74,6 +77,7 @@ You need Xcode 26 or later, or its command line tools.
 ```sh
 swift run TryPortTown                  # a made-up town that only sees its own test servers
 swift test                             # run the tests
+PORT_TOWN_DOCKER=1 swift test          # also test with throwaway Docker containers
 scripts/build-app.sh                   # build dist/Port Town.app and the zip
 swift run PanelPictures out --moving   # redraw the pictures and the GIF above
 ```

@@ -14,6 +14,8 @@ public struct Server: Identifiable, Hashable, Sendable {
     public let port: UInt16
     public let listeners: [Listener]
     public let folder: String
+    /// The container's name, which stays the same when Docker makes it again.
+    public var container: String?
 
     public var startedAt: Date { id.startedAt }
 }

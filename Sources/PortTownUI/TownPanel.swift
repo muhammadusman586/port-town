@@ -135,7 +135,8 @@ public struct TownPanel: View {
 
     private func spoken(_ house: ToyHouse) -> String {
         [
-            house.name, house.place, house.isDatabase ? "database" : nil, "port \(house.port)",
+            house.name, house.place, house.isDatabase ? "database" : nil,
+            house.isContainer ? "in Docker" : nil, "port \(house.port)",
             house.isRunning ? "running" : "stopped",
         ].compactMap(\.self).joined(separator: ", ")
     }

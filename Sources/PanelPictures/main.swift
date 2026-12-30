@@ -13,6 +13,11 @@ let twelve =
         ToyHouse("seed-bank", 5174), ToyHouse("lost-socks", 3002), ToyHouse("pen-pals", 4321, isRunning: false),
         ToyHouse("rain-log", 9000),
     ]
+let docker = [
+    ToyHouse("tea-shop", 3000), ToyHouse("tea-shop", 5432, isDatabase: true, isContainer: true),
+    ToyHouse("bird-radio", 8080, isContainer: true), ToyHouse("map-club", 8000, isContainer: true),
+    ToyHouse("pen-pals", 4321, isRunning: false, isContainer: true),
+]
 let scale: CGFloat = 3
 let studio = ToyStudio(scale: scale)
 let runningBar = HouseBar(actions: [.open, .switchOff])
@@ -65,7 +70,7 @@ let folder = URL(filePath: CommandLine.arguments.dropFirst().first ?? "pictures"
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 let panels: [(String, [ToyHouse], ToyHouse.ID?)] = [
     ("5-houses", five, nil), ("1-house", [five[0]], nil), ("12-houses", twelve, nil), ("empty", [], nil),
-    ("selected", five, five[1].id),
+    ("selected", five, five[1].id), ("docker", docker, nil),
 ]
 for (name, houses, selected) in panels {
     for isDark in [false, true] {

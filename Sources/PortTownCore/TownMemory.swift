@@ -54,7 +54,10 @@ public actor TownMemory {
     /// Test runs open many servers on random ports. Nobody goes back to those, so they do not fill the town.
     private func isWorthKeeping(_ house: TownHouse, among all: [TownHouse], at date: Date) -> Bool {
         let age = date.timeIntervalSince(house.lastSeen)
-        guard age < forgetAfter, !isGone(house.folder) else { return false }
+        guard age < forgetAfter else { return false }
+        // Docker hands out random ports from 32768, mostly to containers that tests throw away.
+        if house.container != nil { return house.port < 32768 }
+        guard !isGone(house.folder) else { return false }
         guard house.port >= 49152 else { return true }
         guard age < forgetRandomPortAfter else { return false }
         let family = all.filter { $0.isSameHome(as: house) }

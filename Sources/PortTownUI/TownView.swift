@@ -65,6 +65,6 @@ extension ToyHouse {
     init(_ house: TownHouse) {
         self.init(
             house.name, house.port, isDatabase: house.kind == .database, isRunning: house.isRunning,
-            place: house.place, id: house.id.uuidString)
+            isContainer: house.container != nil, place: house.place, id: house.id.uuidString)
     }
 }

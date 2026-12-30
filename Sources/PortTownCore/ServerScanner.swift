@@ -36,7 +36,7 @@ public struct ServerScanner: Sendable {
     }
 
     private func server(_ process: RunningProcess, listeners: [Listener]) -> Server? {
-        guard let port = mainPort(listeners), let label = label(process) else { return nil }
+        guard let port = Self.mainPort(listeners), let label = label(process) else { return nil }
         return Server(
             id: process.identity,
             name: label.name,
@@ -68,7 +68,7 @@ public struct ServerScanner: Sendable {
         return found
     }
 
-    private func mainPort(_ listeners: [Listener]) -> UInt16? {
+    static func mainPort(_ listeners: [Listener]) -> UInt16? {
         let helperPorts: Set<UInt16> = [9229, 9230, 24678]
         let ports = listeners.map(\.port).sorted()
         return ports.first { $0 < 49152 && !helperPorts.contains($0) } ?? ports.first

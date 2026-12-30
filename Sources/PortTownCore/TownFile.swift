@@ -6,6 +6,7 @@ struct SavedHouse: Codable {
     let kind: ServerKind
     let port: UInt16
     let folder: String
+    let container: String?
     let lastSeen: Date
 
     init(_ house: TownHouse) {
@@ -14,6 +15,7 @@ struct SavedHouse: Codable {
         kind = house.kind
         port = house.port
         folder = house.folder
+        container = house.container
         lastSeen = house.lastSeen
     }
 }

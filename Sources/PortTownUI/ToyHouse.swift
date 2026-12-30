@@ -6,11 +6,12 @@ public struct ToyHouse: Identifiable, Hashable, Sendable {
     public let place: String?
     public let port: UInt16
     public let isDatabase: Bool
+    public let isContainer: Bool
     public var isRunning: Bool
 
     public init(
-        _ name: String, _ port: UInt16, isDatabase: Bool = false, isRunning: Bool = true, place: String? = nil,
-        id: String? = nil
+        _ name: String, _ port: UInt16, isDatabase: Bool = false, isRunning: Bool = true,
+        isContainer: Bool = false, place: String? = nil, id: String? = nil
     ) {
         self.id = id ?? "\(name):\(port)"
         self.place = place
@@ -18,10 +19,13 @@ public struct ToyHouse: Identifiable, Hashable, Sendable {
         self.port = port
         self.isDatabase = isDatabase
         self.isRunning = isRunning
+        self.isContainer = isContainer
     }
 
     var design: [Int] {
-        isDatabase ? [pick("dome", from: 4)] : [pick("shape", from: 5), pick("paint", from: 8), pick("door", from: 2)]
+        (isDatabase
+            ? [pick("dome", from: 4)] : [pick("shape", from: 5), pick("paint", from: 8), pick("door", from: 2)])
+            + (isContainer ? [-1] : [])
     }
 
     func pick(_ choice: String, from count: Int) -> Int {

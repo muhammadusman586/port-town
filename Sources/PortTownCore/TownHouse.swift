@@ -7,6 +7,7 @@ public struct TownHouse: Identifiable, Hashable, Sendable {
     public internal(set) var kind: ServerKind
     public internal(set) var port: UInt16
     public internal(set) var folder: String
+    public internal(set) var container: String?
     public internal(set) var lastSeen: Date
     public internal(set) var server: Server?
 
@@ -28,6 +29,7 @@ public struct TownHouse: Identifiable, Hashable, Sendable {
         kind = server.kind
         port = server.port
         folder = server.folder
+        container = server.container
         lastSeen = seen
         self.server = server
     }
@@ -39,6 +41,7 @@ public struct TownHouse: Identifiable, Hashable, Sendable {
         kind = saved.kind
         port = saved.port
         folder = saved.folder
+        container = saved.container
         lastSeen = saved.lastSeen
     }
 
@@ -48,15 +51,18 @@ public struct TownHouse: Identifiable, Hashable, Sendable {
         kind = server.kind
         port = server.port
         folder = server.folder
+        container = server.container
         lastSeen = seen
         self.server = server
     }
 
     func isSameHome(as other: TownHouse) -> Bool {
-        folder == other.folder && kind == other.kind && name == other.name
+        container == other.container && folder == other.folder && kind == other.kind && name == other.name
     }
 
     func isHome(of server: Server) -> Bool {
-        folder == server.folder && kind == server.kind && (kind == .project || name == server.name)
+        if let container { return container == server.container }
+        return server.container == nil && folder == server.folder && kind == server.kind
+            && (kind == .project || name == server.name)
     }
 }

@@ -5,11 +5,38 @@ struct ToyModel {
     let paint: ToyPaint
 
     func node(for house: ToyHouse) -> SCNNode {
-        house.isDatabase ? silo(house) : home(house)
+        let toy = house.isDatabase ? silo(house) : home(house)
+        return house.isContainer ? onContainer(toy) : toy
+    }
+
+    private static let raised = (scale: CGFloat(0.8), height: CGFloat(0.42))
+
+    /// Docker houses stand on a blue shipping container.
+    private func onContainer(_ toy: SCNNode) -> SCNNode {
+        let whole = SCNNode()
+        let blue = paint.plastic(0x2496ED)
+        let box = ToyShapes.box(1.3, Self.raised.height, 1.06, edge: 0.04, blue)
+        box.position.y = Self.raised.height / 2
+        whole.addChildNode(box)
+        for step in 0..<7 {
+            let rib = ToyShapes.box(0.07, Self.raised.height - 0.12, 1.12, edge: 0.02, blue)
+            rib.position = SCNVector3(-0.54 + Double(step) * 0.18, Self.raised.height / 2, 0)
+            whole.addChildNode(rib)
+        }
+        toy.scale = SCNVector3(Self.raised.scale, Self.raised.scale, Self.raised.scale)
+        toy.position.y = Self.raised.height
+        whole.addChildNode(toy)
+        return whole
     }
 
     /// Middle of the chimney's top, or nil for toys without one.
     static func chimneyTop(of house: ToyHouse) -> SCNVector3? {
+        guard let top = homeChimneyTop(of: house) else { return nil }
+        guard house.isContainer else { return top }
+        return SCNVector3(top.x * raised.scale, top.y * raised.scale + raised.height, top.z * raised.scale)
+    }
+
+    private static func homeChimneyTop(of house: ToyHouse) -> SCNVector3? {
         guard !house.isDatabase else { return nil }
         return switch house.pick("shape", from: 5) {
         case 0: SCNVector3(0.26, 1.64, -0.18)

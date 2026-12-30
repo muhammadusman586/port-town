@@ -22,11 +22,21 @@ public struct TownWorld: Sendable {
         let scanner = ServerScanner()
         let opener = ServerOpener()
         let stopper = ServerStopper()
+        let docker = DockerTown()
         return TownWorld(
-            scan: { await scanner.scan() },
+            scan: {
+                async let containers = docker.scan()
+                return await (scanner.scan() + containers).sorted { $0.port < $1.port }
+            },
             open: { opener.open($0) },
-            stop: { await stopper.stop($0, database: $1) },
-            force: { await stopper.forceStop($0) }
+            stop: { server, database in
+                guard server.container == nil else { return await docker.stop(server, database: database) }
+                return await stopper.stop(server, database: database)
+            },
+            force: { permit in
+                guard permit.server.container == nil else { return await docker.forceStop(permit) }
+                return await stopper.forceStop(permit)
+            }
         )
     }
 }

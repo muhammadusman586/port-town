@@ -3,10 +3,13 @@ import Foundation
 public struct ProcessIdentity: Hashable, Sendable {
     public let pid: Int32
     public let startedAtMicroseconds: UInt64
+    /// Docker's id for a container. Its pid is 0, which `ServerStopper` never signals.
+    public let container: String?
 
-    public init(pid: Int32, startedAtMicroseconds: UInt64) {
+    public init(pid: Int32, startedAtMicroseconds: UInt64, container: String? = nil) {
         self.pid = pid
         self.startedAtMicroseconds = startedAtMicroseconds
+        self.container = container
     }
 
     public var startedAt: Date {

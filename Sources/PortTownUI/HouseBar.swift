@@ -58,7 +58,9 @@ public struct HouseBar: Equatable, Sendable {
         case .switchingOff: self.init(status: "Switching off…")
         case .stillRunning: self.init(message: "Still running. Force stop may lose work.", actions: [.cancel, .force])
         case .problem(let text): self.init(message: text, actions: usual)
-        case .switchedOff, nil: self.init(age: days.map(Self.age), actions: usual)
+        case .switchedOff, nil:
+            let facts = [house.container.map { _ in "In Docker" }, days.map(Self.age)].compactMap(\.self)
+            self.init(age: facts.isEmpty ? nil : facts.joined(separator: " · "), actions: usual)
         }
     }
 
