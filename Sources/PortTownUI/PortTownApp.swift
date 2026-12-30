@@ -1,5 +1,6 @@
 import AppKit
 import PortTownCore
+import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -61,6 +62,7 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
         guard panel.isVisible else { return }
         closedAt = Date()
         panel.orderOut(nil)
+        panel.contentView = nil  // no smoke to draw while nobody looks
         item?.button?.highlight(false)
         model.panelClosed()
     }
@@ -103,10 +105,26 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
     private func showMenu() {
         close()
         let menu = NSMenu()
+        if Bundle.main.bundlePath.hasSuffix(".app") {
+            let login = menu.addItem(withTitle: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
+            login.target = self
+            login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        }
         menu.addItem(withTitle: "Quit Port Town", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         item?.menu = menu
         item?.button?.performClick(nil)
         item?.menu = nil
+    }
+
+    @objc private func toggleLogin() {
+        let login = SMAppService.mainApp
+        do {
+            try login.status == .enabled ? login.unregister() : login.register()
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            NSAlert(error: error).runModal()
+        }
+        if login.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }
 

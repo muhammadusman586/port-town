@@ -52,6 +52,10 @@ public struct TownHouse: Identifiable, Hashable, Sendable {
         self.server = server
     }
 
+    func isSameHome(as other: TownHouse) -> Bool {
+        folder == other.folder && kind == other.kind && name == other.name
+    }
+
     func isHome(of server: Server) -> Bool {
         folder == server.folder && kind == server.kind && (kind == .project || name == server.name)
     }

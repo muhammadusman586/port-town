@@ -10,13 +10,14 @@ struct TownView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var isStill
     @State private var moments: [ToyHouse.ID: CGImage] = [:]
-    @State private var stillLit: Set<ToyHouse.ID> = []
+    /// What a house looks like until its own little show is over.
+    @State private var held: [ToyHouse.ID: Bool] = [:]
 
     var body: some View {
         TownPanel(
             houses: shown, selected: model.selected?.uuidString, bar: model.bar, moments: moments,
             focusedAction: model.focusedAction, showsFocus: model.isUsingKeys, isLooking: !model.hasLooked,
-            maxHeight: maxHeight, studio: studio,
+            maxHeight: maxHeight, smoke: isStill ? .none : .live, studio: studio,
             select: { id in UUID(uuidString: id).map(model.click) },
             act: { model.click($0) }
         )
@@ -25,7 +26,7 @@ struct TownView: View {
         .onChange(of: model.houses) { old, new in
             guard !isStill else { return }
             let lit = Set(old.filter(\.isRunning).map(\.id))
-            for house in new where !house.isRunning && lit.contains(house.id) { dim(ToyHouse(house)) }
+            for house in new where house.isRunning != lit.contains(house.id) { play(ToyHouse(house)) }
         }
         .contextMenu { Button("Quit Port Town") { NSApplication.shared.terminate(nil) } }
     }
@@ -33,25 +34,28 @@ struct TownView: View {
     private var shown: [ToyHouse] {
         model.houses.map { house in
             var toy = ToyHouse(house)
-            if stillLit.contains(toy.id) { toy.isRunning = true }
+            toy.isRunning = held[toy.id] ?? toy.isRunning
             return toy
         }
     }
 
-    private func dim(_ house: ToyHouse) {
-        guard stillLit.insert(house.id).inserted else { return }
+    private func play(_ house: ToyHouse) {
+        guard held[house.id] == nil else { return }
+        let isWaking = house.isRunning
+        held[house.id] = !isWaking
         Task {
             let clock = ContinuousClock()
             let start = clock.now
             var time = 0.0
-            while time < 0.9, model.houses.contains(where: { $0.id.uuidString == house.id && !$0.isRunning }) {
-                moments[house.id] = await studio.moment(
-                    of: house, pose: .switchingOff(at: time + 0.001), isDark: scheme == .dark)
-                if time > 0.3 { stillLit.remove(house.id) }
+            while time < 0.9, model.houses.contains(where: { $0.id.uuidString == house.id && $0.isRunning == isWaking })
+            {
+                let pose = isWaking ? ToyPose.switchingOn(at: time + 0.001) : .switchingOff(at: time + 0.001)
+                moments[house.id] = await studio.moment(of: house, pose: pose, isDark: scheme == .dark)
+                if time > 0.3 { held[house.id] = isWaking }
                 try? await Task.sleep(for: .milliseconds(16))
                 time = (clock.now - start) / .seconds(1)
             }
-            stillLit.remove(house.id)
+            held[house.id] = nil
             moments[house.id] = nil
         }
     }

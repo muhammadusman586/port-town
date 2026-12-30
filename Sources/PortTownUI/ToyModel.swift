@@ -8,6 +8,18 @@ struct ToyModel {
         house.isDatabase ? silo(house) : home(house)
     }
 
+    /// Middle of the chimney's top, or nil for toys without one.
+    static func chimneyTop(of house: ToyHouse) -> SCNVector3? {
+        guard !house.isDatabase else { return nil }
+        return switch house.pick("shape", from: 5) {
+        case 0: SCNVector3(0.26, 1.64, -0.18)
+        case 1: SCNVector3(0.195, 1.96, -0.18)
+        case 2: SCNVector3(0.26, 1.56, -0.18)
+        case 3: nil
+        default: SCNVector3(0.3, 1.62, -0.18)
+        }
+    }
+
     func mailbox() -> SCNNode {
         let toy = SCNNode()
         let post = ToyShapes.box(0.13, 0.62, 0.13, edge: 0.04, paint.plastic(0xF4ECDD))

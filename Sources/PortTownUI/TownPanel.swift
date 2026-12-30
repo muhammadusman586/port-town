@@ -12,6 +12,7 @@ public struct TownPanel: View {
     private let showsFocus: Bool
     private let isLooking: Bool
     private let maxHeight: CGFloat
+    private let smoke: Smoke
     private let studio: ToyStudio
     private let select: (ToyHouse.ID) -> Void
     private let act: (BarAction) -> Void
@@ -22,7 +23,7 @@ public struct TownPanel: View {
         houses: [ToyHouse], selected: ToyHouse.ID? = nil, bar: HouseBar? = nil,
         moments: [ToyHouse.ID: CGImage] = [:], pressed: BarAction? = nil,
         focusedAction: Int? = nil, showsFocus: Bool = false, isLooking: Bool = false, maxHeight: CGFloat = .infinity,
-        studio: ToyStudio, select: @escaping (ToyHouse.ID) -> Void = { _ in },
+        smoke: Smoke = .none, studio: ToyStudio, select: @escaping (ToyHouse.ID) -> Void = { _ in },
         act: @escaping (BarAction) -> Void = { _ in }
     ) {
         self.houses = houses
@@ -34,6 +35,7 @@ public struct TownPanel: View {
         self.showsFocus = showsFocus
         self.isLooking = isLooking
         self.maxHeight = maxHeight
+        self.smoke = smoke
         self.studio = studio
         self.select = select
         self.act = act
@@ -102,7 +104,7 @@ public struct TownPanel: View {
             select(house.id)
         } label: {
             VStack(spacing: 1) {
-                photo(house)
+                photo(house).overlay { ChimneySmoke(house: house, smoke: smoke) }
                 Text(house.name)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(house.isRunning ? .primary : .secondary)

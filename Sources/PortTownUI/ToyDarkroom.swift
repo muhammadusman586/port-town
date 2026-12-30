@@ -5,6 +5,9 @@ import SceneKit
 actor ToyDarkroom {
     static let size = CGSize(width: 84, height: 96)
 
+    private static let turn: CGFloat = -0.5
+    private static let eye = (y: CGFloat(3.1), z: CGFloat(9.4), aim: CGFloat(0.83), view: CGFloat(14))
+
     private let scale: CGFloat
     private lazy var renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
 
@@ -25,7 +28,7 @@ actor ToyDarkroom {
         let toy = shot.house.map(model.node) ?? model.mailbox()
         let squash = shot.pose.squash
         toy.scale = SCNVector3(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5)
-        toy.eulerAngles.y = -0.5
+        toy.eulerAngles.y = Self.turn
         let scene = SCNScene()
         scene.background.contents = NSColor.clear
         scene.lightingEnvironment.contents = Self.room
@@ -41,13 +44,26 @@ actor ToyDarkroom {
         return onGround(image.cgImage(forProposedRect: nil, context: nil, hints: nil), shot)
     }
 
+    /// Where the chimney ends up in the photo, measured from its top left corner.
+    static func chimneyTop(of house: ToyHouse) -> CGPoint? {
+        guard let top = ToyModel.chimneyTop(of: house) else { return nil }
+        let x = top.x * cos(turn) + top.z * sin(turn)
+        let z = top.z * cos(turn) - top.x * sin(turn) - eye.z
+        let y = top.y - eye.y
+        let tilt = atan2(eye.y - eye.aim, eye.z)
+        let up = y * cos(tilt) - z * sin(tilt)
+        let away = -(y * sin(tilt) + z * cos(tilt))
+        let zoom = size.height / 2 / tan(eye.view / 2 * .pi / 180) / away
+        return CGPoint(x: size.width / 2 + x * zoom, y: size.height / 2 - up * zoom)
+    }
+
     private func camera() -> SCNNode {
         let node = SCNNode()
         let camera = SCNCamera()
-        camera.fieldOfView = 14
+        camera.fieldOfView = Self.eye.view
         node.camera = camera
-        node.position = SCNVector3(0, 3.1, 9.4)
-        node.look(at: SCNVector3(0, 0.83, 0))
+        node.position = SCNVector3(0, Self.eye.y, Self.eye.z)
+        node.look(at: SCNVector3(0, Self.eye.aim, 0))
         return node
     }
 

@@ -25,6 +25,8 @@ public final class TownModel {
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var isOpen = false
+    /// Houses change places only while nobody is looking, or just as the panel opens.
+    @ObservationIgnored private var mayReorder = true
     private let world: TownWorld
     private let memory: TownMemory
     private let now: () -> Date
@@ -45,6 +47,7 @@ public final class TownModel {
 
     public func panelClosed() {
         isOpen = false
+        mayReorder = true
         leaveSelected()
         if let selected, steps[selected]?.isBusy != true { self.selected = nil }
         isUsingKeys = false
@@ -64,7 +67,9 @@ public final class TownModel {
     }
 
     public func refresh() async {
-        await enqueue { [world, memory] in await memory.update(with: await world.scan()) }
+        let runningFirst = mayReorder
+        if isOpen { mayReorder = false }
+        await enqueue { [world, memory] in await memory.update(with: await world.scan(), runningFirst: runningFirst) }
         hasLooked = true
     }
 

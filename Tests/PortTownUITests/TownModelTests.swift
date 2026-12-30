@@ -72,7 +72,7 @@ private let postgres = server(3, 5432, "Postgres", kind: .database)
     init() async {
         folder = FileManager.default.temporaryDirectory.appending(path: "port-town-ui-" + UUID().uuidString)
         model = TownModel(
-            world: mac.world, memory: TownMemory(file: folder.appending(path: "town.json")),
+            world: mac.world, memory: TownMemory(file: folder.appending(path: "town.json"), isGone: { _ in false }),
             now: { [mac] in mac.now })
         await model.refresh()
     }
@@ -85,11 +85,24 @@ private let postgres = server(3, 5432, "Postgres", kind: .database)
     private func finish() async throws { await model.jobs[try #require(model.selected)]?.value }
 
     @Test func housesComeAndGoWithTheScan() async {
+        model.panelOpened()
+        await model.refresh()
         #expect(model.houses.map(\.name) == ["tea-shop", "recipe-box", "Postgres"])
         mac.run([box, server(4, 8080, "bird-radio")])
         await model.refresh()
         #expect(model.houses.map(\.name) == ["tea-shop", "recipe-box", "Postgres", "bird-radio"])
         #expect(model.houses.map(\.isRunning) == [false, true, false, true])
+    }
+
+    @Test func housesMoveOnlyWhileNobodyLooks() async {
+        model.panelOpened()
+        await model.refresh()
+        mac.run([postgres])
+        await model.refresh()
+        #expect(model.houses.map(\.name) == ["tea-shop", "recipe-box", "Postgres"])
+        model.panelClosed()
+        await model.refresh()
+        #expect(model.houses.map(\.name) == ["Postgres", "tea-shop", "recipe-box"])
     }
 
     @Test func openUsesTheSelectedServer() throws {
@@ -277,7 +290,7 @@ private let postgres = server(3, 5432, "Postgres", kind: .database)
     @Test func arrowsMoveAndStayInTheTown() async {
         mac.run((0..<7).map { server(Int32($0 + 10), UInt16(4000 + $0), "house-\($0)") })
         let town = TownModel(
-            world: mac.world, memory: TownMemory(file: folder.appending(path: "arrows.json")))
+            world: mac.world, memory: TownMemory(file: folder.appending(path: "arrows.json"), isGone: { _ in false }))
         await town.refresh()
         func after(_ keys: TownKey...) -> String? {
             for key in keys { town.press(key, perRow: 4) }

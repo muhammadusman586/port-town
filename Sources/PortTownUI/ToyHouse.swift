@@ -47,4 +47,10 @@ public struct ToyPose: Hashable, Sendable {
         let light = time < 0.08 ? 0.35 : time < 0.16 ? 0.8 : max(0, 0.8 - (time - 0.16) / 0.3)
         return ToyPose(light: light, squash: 0.16 * sin(time * 17) * exp(-time * 6))
     }
+
+    public static func switchingOn(at time: Double) -> ToyPose {
+        guard time > 0 else { return .stopped }
+        let light = time < 0.1 ? 0 : time < 0.18 ? 0.7 : time < 0.26 ? 0.25 : min(1, 0.25 + (time - 0.26) / 0.25)
+        return ToyPose(light: light, squash: 0.2 * sin(time * 15) * exp(-time * 5.5))
+    }
 }

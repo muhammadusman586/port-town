@@ -30,7 +30,9 @@ private func server(
         file = URL(filePath: temporary.path + "/town/town.json")
     }
 
-    private func memory() -> TownMemory { TownMemory(file: file, now: { [clock] in clock.now }) }
+    private func memory(gone: Set<String> = []) -> TownMemory {
+        TownMemory(file: file, now: { [clock] in clock.now }, isGone: { gone.contains($0) })
+    }
 
     @Test func aStoppedServerLeavesADarkHouseInItsPlace() async {
         let memory = memory()
@@ -232,6 +234,52 @@ private func server(
         let house = try #require(await memory().update(with: [server(1, 3000)]).first)
         let started = try #require(house.server?.startedAt)
         #expect(house.daysRunning(at: started + 24 * 60 * 60 + secondsPastADay) == days)
+    }
+
+    @Test func aHouseWhoseFolderIsGoneIsForgotten() async {
+        await memory().update(with: [server(1, 3000), server(2, 4000, in: "/code/blog")])
+        let after = await memory(gone: ["/code/shop"]).update(with: [])
+        #expect(after.map(\.name) == ["blog"])
+    }
+
+    @Test func aRunningHouseStaysEvenIfItsFolderIsGone() async {
+        #expect(await memory(gone: ["/code/shop"]).update(with: [server(1, 3000)]).count == 1)
+    }
+
+    @Test func onlyAMissingFolderIsGone() throws {
+        #expect(!TownMemory.folderIsGone(temporary.path))
+        #expect(TownMemory.folderIsGone(temporary.path + "/nothing"))
+        try temporary.folder("locked/inside")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: temporary.path + "/locked")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: temporary.path + "/locked")
+        }
+        #expect(!TownMemory.folderIsGone(temporary.path + "/locked/inside"))
+    }
+
+    @Test func aTestRunOnRandomPortsLeavesOneHouseForAnHour() async {
+        let memory = memory()
+        for number in 0..<20 {
+            clock.move(days: 0.0001)
+            await memory.update(with: [
+                server(100, 3000), server(Int32(number), 50000 + UInt16(number), in: "/code/relay"),
+                server(Int32(50 + number), 60000 + UInt16(number), in: "/code/relay"),
+            ])
+        }
+        #expect(await memory.update(with: []).map(\.name) == ["shop", "relay"])
+        clock.move(days: 0.05)
+        #expect(await memory.update(with: []).map(\.name) == ["shop"])
+    }
+
+    @Test func runningHousesComeFirstOnlyWhenAsked() async {
+        let memory = memory()
+        await memory.update(with: [
+            server(1, 3000), server(2, 4000, in: "/code/blog"), server(3, 5000, in: "/code/map"),
+        ])
+        let now = [server(2, 4000, in: "/code/blog"), server(3, 5000, in: "/code/map")]
+        #expect(await memory.update(with: now).map(\.name) == ["shop", "blog", "map"])
+        #expect(await memory.update(with: now, runningFirst: true).map(\.name) == ["blog", "map", "shop"])
+        #expect(await self.memory().houses.map(\.name) == ["blog", "map", "shop"])
     }
 
     @Test func aRealServerReturnsToItsHouse() async throws {

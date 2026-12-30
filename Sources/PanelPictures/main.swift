@@ -17,12 +17,15 @@ let scale: CGFloat = 3
 let studio = ToyStudio(scale: scale)
 let runningBar = HouseBar(actions: [.open, .switchOff])
 
-@MainActor func picture(_ panel: TownPanel, isDark: Bool, scale: CGFloat, hasShadow: Bool = true) -> CGImage {
+@MainActor func picture(
+    _ panel: TownPanel, isDark: Bool, scale: CGFloat, hasShadow: Bool = true, height: CGFloat? = nil
+) -> CGImage {
     let desk = Color(white: isDark ? 0.09 : 0.94)
     let view =
         panel
         .compositingGroup()
         .shadow(color: .black.opacity(!hasShadow ? 0 : isDark ? 0.5 : 0.14), radius: 14, y: 6)
+        .frame(height: height, alignment: .top)
         .padding(28)
         .background(desk)
         .environment(\.colorScheme, isDark ? .dark : .light)
@@ -40,16 +43,22 @@ let runningBar = HouseBar(actions: [.open, .switchOff])
     guard CGImageDestinationFinalize(output) else { fatalError("Could not save \(file.path)") }
 }
 
-@MainActor func switchOff(at time: Double) async -> CGImage {
-    let press = 1.0
-    let since = time - press - 0.12
+/// Six seconds that loop: tea-shop starts, gets chosen, and is switched off again.
+@MainActor func story(at time: Double) async -> CGImage {
+    let (wakes, chosen, press) = (1.0, 2.8, 3.9)
+    let off = time - press - 0.12
     var houses = five
-    houses[0].isRunning = since < 0.3
-    let moment = await studio.moment(of: houses[0], pose: .switchingOff(at: since), isDark: false)
+    houses[4].isRunning = true
+    houses[0].isRunning = time > wakes + 0.3 && off < 0.3
+    let pose = time < chosen ? ToyPose.switchingOn(at: time - wakes) : .switchingOff(at: off)
+    let moment = await studio.moment(of: houses[0], pose: pose, isDark: false)
+    let bar = off < 0.3 ? runningBar : HouseBar(status: "Switched off", actions: [.forget])
     let panel = TownPanel(
-        houses: houses, selected: houses[0].id, bar: since < 0.3 ? runningBar : HouseBar(status: "Switched off"),
-        moments: [houses[0].id: moment!], pressed: time >= press && since < 0.05 ? .switchOff : nil, studio: studio)
-    return picture(panel, isDark: false, scale: 2, hasShadow: false)
+        houses: houses, selected: time > chosen ? houses[0].id : nil, bar: time > chosen ? bar : nil,
+        moments: [houses[0].id: moment!], pressed: time >= press && off < 0.05 ? .switchOff : nil,
+        smoke: .at(time), studio: studio)
+    let height = TownPanel.cellHeight + 22 + 46
+    return picture(panel, isDark: false, scale: 2, hasShadow: false, height: height)
 }
 
 let folder = URL(filePath: CommandLine.arguments.dropFirst().first ?? "pictures")
@@ -61,13 +70,14 @@ let panels: [(String, [ToyHouse], ToyHouse.ID?)] = [
 for (name, houses, selected) in panels {
     for isDark in [false, true] {
         await studio.prepare(houses, isDark: isDark)
-        let panel = TownPanel(houses: houses, selected: selected, bar: selected.map { _ in runningBar }, studio: studio)
+        let panel = TownPanel(
+            houses: houses, selected: selected, bar: selected.map { _ in runningBar }, smoke: .at(0), studio: studio)
         let image = picture(panel, isDark: isDark, scale: scale)
         save([image], folder.appending(path: "\(name)-\(isDark ? "dark" : "light").png"), type: "public.png")
     }
 }
 if CommandLine.arguments.contains("--moving") {
     var frames: [CGImage] = []
-    for frame in 0..<60 { frames.append(await switchOff(at: Double(frame) / 20)) }
-    save(frames, folder.appending(path: "switch-off.gif"), type: "com.compuserve.gif", delay: 0.05)
+    for frame in 0..<120 { frames.append(await story(at: Double(frame) / 20)) }
+    save(frames, folder.appending(path: "town.gif"), type: "com.compuserve.gif", delay: 0.05)
 }
