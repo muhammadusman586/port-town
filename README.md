@@ -1,68 +1,87 @@
+<img src="./docs/logo.png" width="120" alt="" />
+
 # Port Town
 
-A tiny town on your Mac. Every project running on your computer is a house.
+[![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey)](#install)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-![Five made-up projects as toy houses, one selected](docs/app/long-running-light.png)
+Every project running on your Mac is a house in a tiny town.
 
-Lights on means it is running. Click a house to open it in the browser or switch it off. A server that stops leaves a dark house for a week.
+<img src="./docs/town.gif" width="496" alt="Five toy houses. The dark one lights up and smoke rises from its chimney, then it is chosen and switched off again." />
+
+You start a project, forget about it, and next week something says port 3000 is already in use. By what?
+
+Port Town lives in your menu bar and shows you. Lights on means it is running. Click a house to open it in the browser or switch it off.
 
 ## Install
+
+You need macOS 14 or later.
+
+1. Download [`Port-Town.zip`](https://github.com/muhammadusman586/port-town/releases/latest/download/Port-Town.zip), unzip it and drag Port Town to Applications.
+2. Open it. macOS will say it can't check it, because the app isn't signed with a paid Apple account. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+3. Look for the little house in your menu bar.
+
+Rather not trust a download? [Build it yourself](#development).
+
+## Who lives there
+
+| House | What it is |
+|---|---|
+| Lights on | A project that is running, with its name and port |
+| Round tower | A database, like Postgres or Redis. Switching one off asks first |
+| Dark | A project that stopped in the last week, so you remember its port |
+
+A project's house looks the same every time. Running houses come first.
+
+Test runs that open servers on random ports don't fill the town. They leave one dark house for an hour.
+
+## Use
+
+| | |
+|---|---|
+| Click a house | Open it, switch it off, or forget a dark one |
+| Arrows, Return | Choose a house and open it |
+| Tab | Reach the buttons |
+| Escape | Close |
+| Right-click the menu bar house | Start at Login, Quit |
+
+Switching off asks the server to stop politely. If it doesn't listen, Port Town asks you before it uses force.
+
+## Good to know
+
+- It only shows servers started by you. It hides macOS and its apps, and never asks for admin rights.
+- Docker containers are not separate houses.
+- It can't start a project or show its logs.
+- Two servers from the same folder that both come back on new ports can swap houses.
+- "Running for 3 days" counts from when the server started, sleep included.
+- macOS may ask for access to Desktop, Documents or Downloads. It is only used to read project names.
+- It is only tested on macOS 27, and it does not update itself.
+
+Nothing leaves your Mac: no account, no server, no tracking.
+
+## Remove
+
+Untick **Start at Login**, quit, then delete the app and its one small file:
+
+```sh
+rm -r ~/Library/Application\ Support/Port\ Town
+```
+
+## Development
 
 You need Xcode 26 or later, or its command line tools.
 
 ```sh
-scripts/build-app.sh
+swift run TryPortTown                  # a made-up town that only sees its own test servers
+swift test                             # run the tests
+scripts/build-app.sh                   # build dist/Port Town.app and the zip
+swift run PanelPictures out --moving   # redraw the pictures and the GIF above
 ```
 
-This makes `dist/Port Town.app` and `dist/Port-Town-1.0.zip`. Nothing is installed.
+The houses are 3D toys drawn in code, in [`ToyModel.swift`](Sources/PortTownUI/ToyModel.swift).
 
-1. Drag `Port Town.app` into Applications.
-2. Open it, then look for the house in the menu bar.
+Found a bug or have an idea? [Open an issue](https://github.com/muhammadusman586/port-town/issues/new).
 
-To remove it, quit it and drag it to the Trash. It keeps one small file in `~/Library/Application Support/Port Town`.
+## License
 
-### If macOS blocks it
-
-An app you built on this Mac normally just opens. A zip that was downloaded or sent to another Mac is blocked the first time, because Apple has not checked it.
-
-1. Try to open it once, then close the warning.
-2. Open System Settings, then Privacy & Security, and scroll down to Security.
-3. Click Open Anyway and enter your password. The button stays for [about an hour](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
-
-## Use
-
-- Click a house, then Open or Switch off.
-- Keys: arrows move, Return opens, Tab reaches the buttons, Escape closes.
-- To quit, right-click the menu bar house, or press Command-Q in the panel.
-
-To try it with a made-up town that can only see and stop its own test servers:
-
-```sh
-swift run TryPortTown
-```
-
-## Limits
-
-- Two servers from the same folder that both return on new ports can swap houses.
-- It shows only servers started by your own user. Docker containers are not separate houses.
-- It cannot start a project or show its logs.
-- "Running for 3 days" counts from when the server started, sleep included. It does not know if anyone used it.
-- macOS may ask for access to Desktop, Documents or Downloads, to read project names. It can ask again after each new build.
-- The app is built for the chip of the Mac that builds it. It is made for macOS 14 or later, but only tested on macOS 27.
-- It does not update itself or open at login.
-
-Nothing leaves your Mac: no account, no server, no tracking.
-
-## Signing with Apple
-
-Not done. The build is signed for this Mac only. To let others open it without the steps above:
-
-1. Join the Apple Developer Program: [99 USD a year](https://developer.apple.com/programs/whats-included/). A free account [does not include notarising](https://developer.apple.com/support/compare-memberships/).
-2. Create a Developer ID Application certificate.
-3. Sign the app with that certificate, the hardened runtime and a secure timestamp.
-4. Send the zip to Apple with `xcrun notarytool submit`, then attach the result with `xcrun stapler staple`.
-5. Zip the app again and share that zip.
-
-Apple lists [what it checks](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution). Prices and steps checked on 30 December 2026.
-
-See [the plan](docs/PLAN.md).
+[MIT](./LICENSE) © [Muhammad Usman](https://github.com/muhammadusman586)
