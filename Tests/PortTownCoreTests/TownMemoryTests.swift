@@ -224,6 +224,14 @@ private func server(
         #expect(house.hasRunForOverADay(at: started + 24 * 60 * 60 + 1))
         let dark = try #require(await memory().houses.first)
         #expect(!dark.hasRunForOverADay(at: .distantFuture))
+        #expect(dark.daysRunning(at: .distantFuture) == nil)
+    }
+
+    @Test(arguments: [(-1, nil), (0, nil), (1, 1), (86_399, 1), (86_400, 2), (172_800, 3)] as [(Double, Int?)])
+    func fullDaysAreCounted(_ secondsPastADay: Double, _ days: Int?) async throws {
+        let house = try #require(await memory().update(with: [server(1, 3000)]).first)
+        let started = try #require(house.server?.startedAt)
+        #expect(house.daysRunning(at: started + 24 * 60 * 60 + secondsPastADay) == days)
     }
 
     @Test func aRealServerReturnsToItsHouse() async throws {

@@ -16,6 +16,11 @@ public struct TownHouse: Identifiable, Hashable, Sendable {
         server.map { date.timeIntervalSince($0.startedAt) > 24 * 60 * 60 } ?? false
     }
 
+    public func daysRunning(at date: Date) -> Int? {
+        guard let server, hasRunForOverADay(at: date) else { return nil }
+        return Int(date.timeIntervalSince(server.startedAt) / (24 * 60 * 60))
+    }
+
     init(_ server: Server, seen: Date) {
         id = UUID()
         name = server.name

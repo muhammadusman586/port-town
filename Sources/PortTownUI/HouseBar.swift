@@ -36,15 +36,17 @@ public enum BarAction: String, Identifiable, Sendable {
 public struct HouseBar: Equatable, Sendable {
     public var message: String?
     public var status: String?
+    public var age: String?
     public var actions: [BarAction]
 
-    public init(message: String? = nil, status: String? = nil, actions: [BarAction] = []) {
+    public init(message: String? = nil, status: String? = nil, age: String? = nil, actions: [BarAction] = []) {
         self.message = message
         self.status = status
+        self.age = age
         self.actions = actions
     }
 
-    init(_ house: TownHouse, step: HouseStep?) {
+    init(_ house: TownHouse, step: HouseStep?, days: Int? = nil) {
         guard house.isRunning else {
             let isOurs = step == .switchedOff || step == .switchingOff
             self.init(status: isOurs ? "Switched off" : "Stopped", actions: step == .switchingOff ? [] : [.forget])
@@ -56,9 +58,11 @@ public struct HouseBar: Equatable, Sendable {
         case .switchingOff: self.init(status: "Switching off…")
         case .stillRunning: self.init(message: "Still running. Force stop may lose work.", actions: [.cancel, .force])
         case .problem(let text): self.init(message: text, actions: usual)
-        case .switchedOff, nil: self.init(actions: usual)
+        case .switchedOff, nil: self.init(age: days.map(Self.age), actions: usual)
         }
     }
+
+    private static func age(_ days: Int) -> String { "Running for \(days) \(days == 1 ? "day" : "days")" }
 
     var spoken: String? { message ?? status }
     public var isQuestion: Bool { actions.first == .cancel }

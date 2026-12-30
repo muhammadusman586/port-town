@@ -12,8 +12,8 @@ public final class PortTownApp: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var closedAt = Date.distantPast
     private var top = CGPoint.zero
 
-    public init(world: TownWorld, memory: TownMemory) {
-        model = TownModel(world: world, memory: memory)
+    public init(world: TownWorld, memory: TownMemory, now: @escaping () -> Date = { Date() }) {
+        model = TownModel(world: world, memory: memory, now: now)
         super.init()
         panel.delegate = self
         panel.press = { [model] key in model.press(key, perRow: TownPanel.perRow(model.houses.count)) }
