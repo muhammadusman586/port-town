@@ -13,6 +13,7 @@ let package = Package(
         .executableTarget(name: "PortTown", dependencies: ["PortTownUI"]),
         .executableTarget(name: "TryPortTown", dependencies: ["PortTownCore", "PortTownUI", "TestServer"]),
         .executableTarget(name: "PanelPictures", dependencies: ["PortTownUI"]),
+        .executableTarget(name: "IconMaker", dependencies: ["PortTownUI"]),
         .executableTarget(name: "TestServer"),
         .testTarget(name: "PortTownCoreTests", dependencies: ["PortTownCore", "TestServer"]),
         .testTarget(name: "PortTownUITests", dependencies: ["PortTownCore", "PortTownUI"]),
