@@ -2,29 +2,29 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleExecutable</key>
-	<string>PortTown</string>
-	<key>CFBundleIconFile</key>
-	<string>PortTown</string>
-	<key>CFBundleIdentifier</key>
-	<string>dev.porttown.PortTown</string>
-	<key>CFBundleName</key>
-	<string>Port Town</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>1.2</string>
-	<key>CFBundleVersion</key>
-	<string>3</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
-	<key>LSUIElement</key>
-	<true/>
-	<key>NSDesktopFolderUsageDescription</key>
-	<string>Port Town reads project names from folders on your Desktop.</string>
-	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Port Town reads project names from folders in Documents.</string>
-	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Port Town reads project names from folders in Downloads.</string>
+    <key>CFBundleExecutable</key>
+    <string>PortTown</string>
+    <key>CFBundleIconFile</key>
+    <string>PortTown</string>
+    <key>CFBundleIdentifier</key>
+    <string>dev.porttown.PortTown</string>
+    <key>CFBundleName</key>
+    <string>Port Town</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.2</string>
+    <key>CFBundleVersion</key>
+    <string>3</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Port Town reads project names from folders on your Desktop.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>Port Town reads project names from folders in Documents.</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Port Town reads project names from folders in Downloads.</string>
 </dict>
 </plist>

@@ -5,7 +5,7 @@ import Observation
 @Observable
 public final class ToyStudio {
     public static let size = ToyDarkroom.size
-    static let smokeRoom: CGFloat = 20
+    nonisolated static let smokeRoom: CGFloat = 20
 
     private struct Shot: Hashable {
         let design: [Int]?
