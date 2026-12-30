@@ -66,7 +66,7 @@ Old projects fill the disk. Open the **Free up space** tab to see what they left
 
 Click what should go, or use the arrows and Space. Nothing is chosen for you, and it asks before deleting. Each item is checked again just before it goes, and anything in use stays. Deleting skips the Trash.
 
-It does not look in Library, Downloads, Movies, Music, Pictures or hidden folders in your home folder, except for the caches above. Worktrees need git from Homebrew or Apple's developer tools.
+It does not look in Library, Downloads, Movies, Music, Pictures or hidden folders in your home folder, except for the caches above and worktrees that belong to a project it found. Worktrees need git from Homebrew or Apple's developer tools.
 
 ## Good to know
 

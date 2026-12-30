@@ -13,25 +13,25 @@ public struct LeftoverFinder: Sendable {
     private let home: String
     private let temporary: String
     private let smallest: Int64
-    private let foldersInUse: @Sendable () -> [String]
+    private let pathsInUse: @Sendable () -> [String]
     private let now: @Sendable () -> Date
     private let git = Git()
 
     public init() {
-        self.init(home: NSHomeDirectory(), foldersInUse: ProcessReader.workingFolders)
+        self.init(home: NSHomeDirectory(), pathsInUse: ProcessReader.pathsInUse)
     }
 
     init(
         home: String,
         temporary: String = "/private/tmp",
         smallest: Int64 = 100_000_000,
-        foldersInUse: @escaping @Sendable () -> [String],
+        pathsInUse: @escaping @Sendable () -> [String],
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.home = realPath(home) ?? home
         self.temporary = temporary
         self.smallest = smallest
-        self.foldersInUse = foldersInUse
+        self.pathsInUse = pathsInUse
         self.now = now
     }
 
@@ -84,7 +84,7 @@ public struct LeftoverFinder: Sendable {
     }
 
     private func leftovers(in walk: FolderWalk) -> [Leftover] {
-        let used = Set(foldersInUse().compactMap { owner(of: $0, among: walk) })
+        let used = Set(pathsInUse().compactMap { owner(of: $0, among: walk) })
         func rest(_ root: String) -> TimeInterval {
             guard !used.contains(root), let newest = walk.newest[root] else { return 0 }
             return now().timeIntervalSince(max(newest, lastGitMove(in: root) ?? .distantPast))

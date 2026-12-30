@@ -97,7 +97,7 @@ public final class SpaceModel {
         }
         let show: [SpaceAction] = focusedItem == nil ? [] : [.showInFinder]
         if isLooking {
-            return SpaceBar(title: "Looking for leftovers…", detail: "This can take a minute.", actions: show)
+            return SpaceBar(title: "Looking for leftovers…", detail: "This can take a few minutes.", actions: show)
         }
         if !chosen.isEmpty { return SpaceBar(title: "\(chosen.count) chosen", detail: size, actions: show + [.delete]) }
         if let item = focusedItem {

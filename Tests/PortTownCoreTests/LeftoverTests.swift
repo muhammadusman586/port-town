@@ -15,7 +15,7 @@ import Testing
 
     private func finder(daysLater: Double = 8, inUse: [String] = []) -> LeftoverFinder {
         LeftoverFinder(
-            home: home, temporary: temporary.path + "/tmp", smallest: 1, foldersInUse: { inUse },
+            home: home, temporary: temporary.path + "/tmp", smallest: 1, pathsInUse: { inUse },
             now: { Date() + daysLater * Self.day })
     }
 
@@ -92,6 +92,24 @@ import Testing
         #expect(await finder(inUse: [source]).projects().isEmpty)
         let found = try #require(await finder().projects().first)
         #expect(await finder(inUse: [source]).clear(found) == .nowInUse)
+        #expect(has(notes + "/node_modules"))
+    }
+
+    @Test(arguments: ["", "--config="])
+    func packagesStayWhileAnAppStartedElsewhereUsesThem(_ option: String) async throws {
+        let notes = try project("notes")
+        let found = try #require(await finder().projects().first)
+        let app = Process()
+        app.executableURL = URL(filePath: "/bin/sh")
+        app.arguments = ["-c", "read line", "app", option + notes + "/package.json"]
+        app.currentDirectoryURL = URL(filePath: "/")
+        app.standardInput = Pipe()
+        try app.run()
+        defer { app.terminate() }
+        let real = LeftoverFinder(
+            home: home, smallest: 1, pathsInUse: ProcessReader.pathsInUse, now: { Date() + 8 * Self.day })
+        #expect(await real.projects().isEmpty)
+        #expect(await real.clear(found) == .nowInUse)
         #expect(has(notes + "/node_modules"))
     }
 
@@ -230,6 +248,6 @@ import Testing
     }
 
     @Test func thisProcessIsSeenAtWork() {
-        #expect(ProcessReader.workingFolders().contains(FileManager.default.currentDirectoryPath))
+        #expect(ProcessReader.pathsInUse().contains(FileManager.default.currentDirectoryPath))
     }
 }

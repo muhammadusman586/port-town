@@ -23,10 +23,28 @@ public struct ProcessReader: ProcessReading {
         return process(pid, info, listeners: listeners(pid), isDetailed: true)
     }
 
-    /// Where every process of this user is working, servers or not.
-    public static let workingFolders: @Sendable () -> [String] = {
+    /// Every folder and file this user's processes work with: where they are, what they run and what they were given.
+    /// An app started from another folder is only recognised by the last two.
+    public static let pathsInUse: @Sendable () -> [String] = {
         let reader = ProcessReader()
-        return reader.pids(of: getuid()).map(reader.folder).filter { !$0.isEmpty }
+        return reader.pids(of: getuid()).flatMap { pid in
+            let given = reader.arguments(pid).compactMap { $0.firstIndex(of: "/").map($0.suffix(from:)) }
+            return [reader.folder(pid), reader.executable(pid)] + given.compactMap { realPath(String($0)) }
+        }
+        .filter { !$0.isEmpty }
+    }
+
+    /// The kernel gives a count, the program's path, some zeros, and then the arguments.
+    private func arguments(_ pid: Int32) -> [String] {
+        var name = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size = 0
+        guard sysctl(&name, 3, nil, &size, nil, 0) == 0, size > 4 else { return [] }
+        var data = [UInt8](repeating: 0, count: size)
+        guard sysctl(&name, 3, &data, &size, nil, 0) == 0, size > 4 else { return [] }
+        let count = data.withUnsafeBytes { $0.loadUnaligned(as: Int32.self) }
+        let words = data[4..<size].drop { $0 != 0 }.drop { $0 == 0 }
+        return words.split(separator: 0, maxSplits: max(0, Int(count)), omittingEmptySubsequences: false)
+            .prefix(max(0, Int(count))).map { String(decoding: $0, as: UTF8.self) }
     }
 
     private func process(
