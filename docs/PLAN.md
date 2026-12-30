@@ -29,6 +29,8 @@ Starting projects, reading logs, Windows and Linux.
 - Just before stopping, check that the process is still the same one (pid and start time).
 - Ask politely first (SIGTERM). Force only after a second, separate yes.
 - Tests only stop processes that the test started.
+- Delete only what the person chose, and only after a yes. Check it again just before.
+- Never delete a worktree with work in it, or a temporary folder.
 
 ## Order
 

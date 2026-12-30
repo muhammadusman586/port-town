@@ -21,7 +21,8 @@ if words.contains("--many") {
 let app = NSApplication.shared
 var daysLater = 0.0
 let portTown = PortTownApp(
-    world: town.world, memory: TownMemory(file: town.file), now: { Date() + daysLater * 24 * 60 * 60 })
+    world: town.world, memory: TownMemory(file: town.file), space: .madeUp,
+    now: { Date() + daysLater * 24 * 60 * 60 })
 app.setActivationPolicy(.accessory)
 app.delegate = portTown
 let ending = NotificationCenter.default.addObserver(
@@ -36,6 +37,8 @@ if let index = words.firstIndex(of: "--pictures"), words.indices.contains(index 
             await tour.rest()
         } else if words.contains("--menu-bar") {
             await tour.visitMenuBar()
+        } else if words.contains("--space") {
+            await tour.visitSpace()
         } else {
             await tour.walk()
         }

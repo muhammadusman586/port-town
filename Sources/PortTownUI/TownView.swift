@@ -4,6 +4,7 @@ import SwiftUI
 struct TownView: View {
     let model: TownModel
     let studio: ToyStudio
+    var tabs: PanelTabs?
     let maxHeight: CGFloat
     let resized: (CGSize) -> Void
 
@@ -17,7 +18,7 @@ struct TownView: View {
         TownPanel(
             houses: shown, selected: model.selected?.uuidString, bar: model.bar, moments: moments,
             focusedAction: model.focusedAction, showsFocus: model.isUsingKeys, isLooking: !model.hasLooked,
-            maxHeight: maxHeight, smoke: isStill ? .none : .live, studio: studio,
+            maxHeight: maxHeight, smoke: isStill ? .none : .live, studio: studio, tabs: tabs,
             select: { id in UUID(uuidString: id).map(model.click) },
             act: { model.click($0) }
         )

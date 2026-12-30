@@ -41,6 +41,39 @@ struct Tour {
         print("processor time in 60 s with the panel closed:", processorTime - before, "s")
     }
 
+    func visitSpace() async {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        await town.model.refresh()
+        for (look, name) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
+            NSApp.appearance = NSAppearance(named: look)
+            town.show(top: CGPoint(x: -8300, y: -8150), in: CGRect(x: -9000, y: -9000, width: 1400, height: 860))
+            town.panel.orderFrontRegardless()
+            await pause(1)
+            check("the town comes first", town.tabs.current == .town)
+            picture("tab-town-\(name)")
+            let top = town.panel.frame.maxY
+            press(19, "2", [.command])
+            await pause(1.5)
+            check("command 2 shows the space tab", town.tabs.current == .space)
+            check("the panel stays in its place", town.panel.frame.maxY == top)
+            for key: UInt16 in [125, 125, 49, 125, 49] { press(key) }
+            await pause(0.3)
+            picture("free-up-space-\(name)")
+            for key: UInt16 in [48, 48, 36] { press(key) }
+            await pause(0.3)
+            picture("free-up-space-asks-\(name)")
+            press(53)
+            check("escape cancels the question first", town.panel.isVisible)
+            check("the panel stays on the screen", town.panel.frame.height <= 540)
+            for key: UInt16 in [49, 126, 49] { press(key) }
+            press(18, "1", [.command])
+            await pause(0.5)
+            check("command 1 goes back to the town", town.tabs.current == .town)
+            press(53)
+            check("escape then closes", !town.panel.isVisible)
+        }
+    }
+
     private var processorTime: Double {
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)
@@ -182,10 +215,11 @@ struct Tour {
         await pause(0.05)
     }
 
-    private func press(_ code: UInt16) {
+    private func press(_ code: UInt16, _ letter: String = "", _ modifiers: NSEvent.ModifierFlags = []) {
         let event = NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: town.panel.windowNumber,
-            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0,
+            windowNumber: town.panel.windowNumber,
+            context: nil, characters: letter, charactersIgnoringModifiers: letter, isARepeat: false, keyCode: code)
         event.map(town.panel.sendEvent)
     }
 
